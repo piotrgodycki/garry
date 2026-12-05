@@ -95,8 +95,10 @@ export function buildPlan(opts: BuildPlanOptions): Plan {
 
   const tasks: Task[] = [];
   for (const stage of STAGES) {
-    const skills = skillsForStage(allSkills, stage).map((s) => s.name);
+    const entries = skillsForStage(allSkills, stage);
+    const skills = entries.map((s) => s.name);
     if (skills.length === 0) continue;
+    const skillDirs = entries.flatMap((s) => (s.hasDoc && s.dir ? [s.dir] : []));
     const route = routeFor(routing, stage);
 
     if (PER_SERVICE.has(stage)) {
@@ -110,10 +112,11 @@ export function buildPlan(opts: BuildPlanOptions): Plan {
           agent: route.agent,
           model,
           skills,
+          skillDirs,
         });
       }
     } else {
-      tasks.push({ stage, scope: "global", agent: route.agent, model: route.model, skills });
+      tasks.push({ stage, scope: "global", agent: route.agent, model: route.model, skills, skillDirs });
     }
   }
 
