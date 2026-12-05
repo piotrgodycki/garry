@@ -7,8 +7,8 @@ export const CORS = {
 } as const;
 
 /**
- * Only pages Garry serves may write. Otherwise any site open in the browser could
- * call localhost and, for example, install a skill for the agents. Requests with
+ * Only pages Garry serves may write or read. Otherwise any site open in the browser
+ * could call localhost and, for example, install a skill for the agents or read the code. Requests with
  * no Origin (the CLI, curl) are allowed; GARRY_UI_ORIGINS adds origins.
  */
 export function writeAllowed(req: IncomingMessage): boolean {
