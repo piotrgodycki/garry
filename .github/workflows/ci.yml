@@ -64,6 +64,11 @@ jobs:
       # audit itself must keep catching the known attacks.
       - name: Device pairing
         run: pnpm -C garry-tool test:auth
+      # who the server answers, who may read and write, and every route group
+      - name: Server guards and routes
+        run: |
+          pnpm -C garry-tool test:guards
+          pnpm -C garry-tool test:routes
       - name: Services, features and stacks
         run: |
           pnpm -C garry-tool test:services

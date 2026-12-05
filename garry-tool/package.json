@@ -48,6 +48,8 @@
     "serve": "tsx src/cli.ts serve",
     "test:audit": "tsx src/skills/audit.selftest.ts",
     "test:auth": "tsx src/server/auth.selftest.ts",
+    "test:guards": "tsx src/server/guards.selftest.ts",
+    "test:routes": "tsx src/server/routes.selftest.ts",
     "test:threads": "tsx src/threads/threads.selftest.ts",
     "test:services": "tsx src/registry/services.selftest.ts",
     "test:features": "tsx src/registry/features.selftest.ts",
