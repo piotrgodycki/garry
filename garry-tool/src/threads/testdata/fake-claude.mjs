@@ -8,12 +8,20 @@ const args = process.argv.slice(2);
 const prompt = args[args.indexOf("-p") + 1] ?? "";
 const resume = args.includes("--resume") ? args[args.indexOf("--resume") + 1] : null;
 const out = (o) => process.stdout.write(JSON.stringify(o) + "\n");
-// GARRY_FAKE_ARGS: a file the test reads to see what the agent was given (system prompt, extra folders)
+// GARRY_FAKE_ARGS: a file the test reads to see what the agent was given (system prompt, extra folders, model, where it ran)
 if (process.env.GARRY_FAKE_ARGS) {
   const at = args.indexOf("--add-dir");
   const dirs = [];
   for (let i = at + 1; at >= 0 && i < args.length && !args[i].startsWith("--"); i++) dirs.push(args[i]);
-  appendFileSync(process.env.GARRY_FAKE_ARGS, JSON.stringify({ system: args[args.indexOf("--append-system-prompt") + 1], dirs }) + "\n");
+  appendFileSync(
+    process.env.GARRY_FAKE_ARGS,
+    JSON.stringify({
+      system: args[args.indexOf("--append-system-prompt") + 1],
+      dirs,
+      model: args.includes("--model") ? args[args.indexOf("--model") + 1] : null,
+      cwd: process.cwd(),
+    }) + "\n",
+  );
 }
 
 if (prompt.includes("SLOW")) await new Promise((r) => setTimeout(r, 30000));

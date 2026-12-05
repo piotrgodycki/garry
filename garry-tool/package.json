@@ -55,6 +55,7 @@
     "test:layers": "tsx src/registry/layers.selftest.ts",
     "test:qa": "tsx src/review/qa.selftest.ts",
     "test:routing": "tsx src/orchestrate/profiles.selftest.ts",
+    "test:delegate": "tsx src/orchestrate/delegate.selftest.ts",
     "test:architecture": "tsx src/registry/architecture.selftest.ts",
     "test:github": "tsx src/github/connect.selftest.ts",
     "test:push": "tsx src/threads/settings.selftest.ts",

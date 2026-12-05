@@ -93,6 +93,7 @@ jobs:
           git config --global user.name "garry-ci"
           git config --global user.email "garry-ci@users.noreply.github.com"
           pnpm -C garry-tool test:threads
+          pnpm -C garry-tool test:delegate
       - name: Skill security audit
         run: |
           pnpm -C garry-tool test:audit

@@ -48,7 +48,7 @@ this repository (`pnpm ui`). `garry shots` needs Playwright as well
 
 | Command | What it does |
 |---|---|
-| `garry feature <id>` | plan a feature through the SDLC (dry run today); `new` and `list` create and list them |
+| `garry feature <id>` | plan a feature through the SDLC (dry run; `--live` runs agents); `new` and `list` create and list them |
 | `garry ws <sub> [id]` | work on all services of a feature at once (git worktrees) |
 | `garry service <sub>` | the services in the registry (`list`, `add`, `remove`) |
 | `garry architecture <sub>` | the architecture board: `check`, `show`, `blocks` |

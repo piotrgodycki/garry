@@ -5,6 +5,7 @@ import pc from "picocolors";
 import { renderBanner, tagline } from "../ui/banner.js";
 import { buildPlan, runPlan } from "../orchestrate/plan.js";
 import { DryRunDelegate } from "../orchestrate/delegate.js";
+import { LiveDelegate, missingWorktrees } from "../orchestrate/live.js";
 import { loadWorkspace } from "../workspace/workspace.js";
 import { listFeatures } from "../orchestrate/plan.js";
 import { createFeature } from "../registry/features.js";
@@ -26,13 +27,18 @@ Options:
   --routing <file>   routing matrix (default: garry.routing.json)
   --root <dir>       workspaces root, used to locate the worktrees
   --ws <dir>         explicit workspace directory
+  --live             hand each task to an agent (Claude Code) instead of a dry run
   --help, -h         show this help
 
 new writes features/FEAT-<n>-<slug>.md in the registry at the spec stage; the
 dashboard and the phone do the same.
 
 By default this is a dry run: it prints the plan and the delegations without
-calling a model. The live executor on the Claude Agent SDK is wired later.
+calling a model. With --live each task runs as one turn of Claude Code (the
+claude command, signed in with your plan; GARRY_CLAUDE_BIN points at another):
+the global stages in the registry, each service's stages only in its worktree,
+so --live needs the workspace (garry ws create <featId>). The pipeline stops at
+the first stage that fails.
 `;
 
 interface FeatureArgs {
@@ -46,6 +52,7 @@ interface FeatureArgs {
   routing: string;
   root?: string;
   ws?: string;
+  live: boolean;
   help: boolean;
 }
 
@@ -53,9 +60,11 @@ function parse(argv: string[]): FeatureArgs {
   const values: Record<string, string> = {};
   const positional: string[] = [];
   let help = false;
+  let live = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--help" || a === "-h") help = true;
+    else if (a === "--live") live = true;
     else if (a.startsWith("--")) {
       const key = a.slice(2);
       const val = argv[i + 1];
@@ -78,6 +87,7 @@ function parse(argv: string[]): FeatureArgs {
     routing: values.routing ?? "garry.routing.json",
     root: values.root,
     ws: values.ws,
+    live,
     help,
   };
 }
@@ -133,9 +143,19 @@ export async function runFeature(argv: string[]): Promise<void> {
   console.log(`  services (delegation order): ${plan.order.join(" -> ")}`);
   console.log(`  contract changes: ${plan.feature.contractChanges.join(", ") || "(none)"}`);
   console.log(`  tasks: ${plan.tasks.length}`);
-  console.log("\n" + pc.dim("Pipeline (dry run):") + "\n");
 
-  await runPlan(plan, new DryRunDelegate());
+  if (!args.live) {
+    console.log("\n" + pc.dim("Pipeline (dry run):") + "\n");
+    await runPlan(plan, new DryRunDelegate());
+    console.log("\n" + pc.green("Plan complete. This was a dry run; no model was called."));
+    return;
+  }
 
-  console.log("\n" + pc.green("Plan complete. This was a dry run; no model was called."));
+  // checked before any stage runs, so a live run never stops half way for want of a worktree
+  const missing = missingWorktrees(plan);
+  if (missing.length)
+    throw new Error(`--live needs a worktree for ${missing.join(", ")}: make the workspace first (garry ws create ${plan.feature.id}), or pass --ws or --root`);
+  console.log("\n" + pc.dim("Pipeline (live):") + "\n");
+  await runPlan(plan, new LiveDelegate({ feature: plan.feature, globalCwd: resolve(args.registry) }));
+  console.log("\n" + pc.green("Plan complete. Review the changes in each worktree before you push them (garry ws status)."));
 }
