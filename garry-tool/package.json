@@ -47,6 +47,7 @@
     "scaffold": "tsx src/cli.ts scaffold",
     "serve": "tsx src/cli.ts serve",
     "test:audit": "tsx src/skills/audit.selftest.ts",
+    "test:skills": "tsx src/skills/schema/skills.selftest.ts",
     "test:auth": "tsx src/server/auth.selftest.ts",
     "test:threads": "tsx src/threads/threads.selftest.ts",
     "test:services": "tsx src/registry/services.selftest.ts",
