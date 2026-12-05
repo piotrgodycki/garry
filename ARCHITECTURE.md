@@ -247,3 +247,5 @@ Why one package: the registry is the team's own repository and changes per proje
 The UI, GitHub and model routing (12) and continuous integration, security
 review and code review (13) are in [docs/architecture-ui-ci.md](./docs/architecture-ui-ci.md);
 the phased implementation plan (14) is in [docs/roadmap.md](./docs/roadmap.md).
+
+How the running agents work together (the queue, pairs and chains, worktrees, agent context and memory, and who waits on whom) is in [docs/agents.md](./docs/agents.md).
