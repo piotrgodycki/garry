@@ -3,6 +3,11 @@ export class FileSizeError extends Error {
   readonly status = 422;
 }
 
+/** A commit over red checks: a person may still make it, saying so. */
+export class GateError extends Error {
+  readonly status = 412;
+}
+
 /** A push that waits for a person's yes (428), or that the project's settings refuse (403). */
 export class PushError extends Error {
   constructor(

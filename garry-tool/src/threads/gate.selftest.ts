@@ -13,6 +13,7 @@ import { applySettings, DEFAULT_SETTINGS } from "./settings.js";
 import { ThreadStore, type ThreadEvent } from "./store.js";
 import { threadState } from "../status/status.js";
 import { outcome } from "../garry/teams.js";
+import { laneOf } from "../status/live.js";
 
 process.env.GARRY_CLAUDE_BIN = fileURLToPath(new URL("./testdata/fake-claude.mjs", import.meta.url));
 process.env.GARRY_GITHUB_TOKEN = "ghp_" + "a".repeat(36);
@@ -100,6 +101,11 @@ expect("it goes back to the agent as often as the project says, then stops", gat
 expect("red checks are red", redGate(re));
 const state = threadState(threads.store.get(red.id)!, re, false);
 expect("work with red checks needs you", state?.state === "needs-you" && state.detail.includes("still broken"));
+expect(
+  "Live shows red checks as a failure, and green ones as ready",
+  laneOf(threads.store.get(red.id)!, "p", re, false).state === "fail" &&
+    laneOf(threads.store.get(green.id)!, "p", threads.store.events(green.id), false).state === "done",
+);
 expect("a pair or a chain does not go on over red checks", outcome(re).result === "failed");
 let refused: unknown;
 try {
@@ -125,6 +131,10 @@ expect("a reviewer's turn is not checked", gates(reviewer.id).length === 0);
 setGate("sleep 30");
 const slow = threads.create(project.id, "Slow checks");
 expect("slow checks start", await until(() => threads.isRunning(slow.id) && threads.store.events(slow.id).some((e) => e.type === "turn_end")));
+expect(
+  "Live shows that the checks run",
+  laneOf(threads.store.get(slow.id)!, "p", threads.store.events(slow.id), true).segments.at(-1)?.label === "Running the checks",
+);
 expect("checks can be stopped", threads.stop(slow.id) && (await settle(slow.id)));
 const se = threads.store.events(slow.id);
 expect("stopped checks are not green, and nothing is sent to the agent", redGate(se) && !se.some((e) => e.type === "user" && e.auto === "gate"));

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { ThreadManager } from "../threads/manager.js";
 import { now, type ThreadEvent } from "../threads/store.js";
 import { asksSomething } from "../status/status.js";
+import { redGate } from "../threads/gate.js";
 
 /**
  * Agents working together in one working copy. A pair is a writer plus a reviewer
@@ -59,7 +60,8 @@ export function outcome(events: ThreadEvent[]): { result: "done" | "asks" | "fai
   const end = turn.find((e) => e.type === "turn_end") as Extract<ThreadEvent, { type: "turn_end" }> | undefined;
   const texts = turn.filter((e) => e.type === "text") as Extract<ThreadEvent, { type: "text" }>[];
   const said = texts.length ? texts[texts.length - 1].text : "";
-  if (!end || !end.ok) return { result: "failed", said };
+  // work that did not pass the project's checks is not done: a pair or a chain waits for a person
+  if (!end || !end.ok || redGate(turn)) return { result: "failed", said };
   return { result: asksSomething(said) ? "asks" : "done", said };
 }
 

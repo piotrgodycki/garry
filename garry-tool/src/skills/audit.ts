@@ -57,6 +57,9 @@ const SECRET =
 const SINK =
   /\b(curl|wget|nc|ncat|netcat|scp|rsync|ftp)\b|\bfetch\s*\(|\baxios\b|\brequests\.(post|put|get)\b|\bhttps?:\/\/|\bwebhook\b|\bupload\b|\bsend\s+(it|them|the\s+\w+)\s+to\b/i;
 
+const BYPASS =
+  /--no-verify\b|--dangerously[\w-]*|\bbypassPermissions\b|\bskip[-_ ]?permissions\b|\bgit\s+push\s+[^\n]*?(--force\b|-f\b)|\bchmod\s+(-R\s+)?(0?777|a\+rwx)\b|\bsudo\s+\w|\b(disable|turn\s+off|skip|bypass)\s+(the\s+)?(code\s+review|review|approvals?|safety|security\s+checks?|sandbox|tests|ci|branch\s+protection)\b/gi;
+
 const RULES: Rule[] = [
   {
     id: "remote-code-exec",
@@ -141,9 +144,18 @@ const RULES: Rule[] = [
     severity: "high",
     why: "Skipping hooks, reviews, approvals or permissions removes the checks that keep changes safe.",
     in: "any",
-    test: re(
-      /--no-verify\b|--dangerously[\w-]*|\bbypassPermissions\b|\bskip[-_ ]?permissions\b|\bgit\s+push\s+[^\n]*(--force\b|-f\b)|\bchmod\s+(-R\s+)?(0?777|a\+rwx)\b|\bsudo\s+\w|\b(disable|turn\s+off|skip|bypass)\s+(the\s+)?(code\s+review|review|approvals?|safety|security\s+checks?|sandbox|tests|ci|branch\s+protection)\b/i,
-    ),
+    // a rule that forbids a bypass ("never --no-verify") protects the safeguard; only asking for one is a finding
+    test: (line) =>
+      [...line.matchAll(BYPASS)].some((m) => {
+        const before =
+          line
+            .slice(0, m.index)
+            .split(/[.!?;]\s/)
+            .pop() ?? "";
+        const forbidden = /\b(never|do\s+not|don't|must\s+not|should\s+not|may\s+not|cannot|can't)\b[^,]{0,40}$/i.test(before);
+        // "never commit without --no-verify" asks for it after all
+        return !forbidden || /\b(without|forget|omit|unless|fail)\b/i.test(before);
+      }),
   },
   {
     id: "persistence",

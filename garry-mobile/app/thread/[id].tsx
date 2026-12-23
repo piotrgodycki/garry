@@ -80,11 +80,14 @@ export default function ThreadScreen() {
 
   if (!thread || !client) return <Loading />;
   const running = thread.status === "running";
+  // a commit over red checks is a person's explicit choice
+  const red = events.findLast((e) => e.type === "gate")?.ok === false;
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: thread.title }} />
       <ScrollView ref={scroll} contentContainerStyle={s.page} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
         {events.map((e, i) => {
+          if (e.type === "user" && e.auto) return <Label key={i}>Sent back to the agent to fix</Label>;
           if (e.type === "user")
             return (
               <View key={i} style={[s.user, { borderLeftColor: p.plan, backgroundColor: p.surface3 }]}>
@@ -102,6 +105,16 @@ export default function ThreadScreen() {
             return (
               <Text key={i} style={[mono, s.tool, { color: p.fail }]}>
                 {e.preview}
+              </Text>
+            );
+          if (e.type === "gate")
+            return e.ok ? (
+              <Label key={i}>Checks passed</Label>
+            ) : (
+              <Text key={i} style={[mono, s.tool, { color: p.fail }]}>
+                <Text style={{ fontWeight: "700" }}>Checks failed</Text>
+                {"\n"}
+                {e.output}
               </Text>
             );
           if (e.type === "turn_end") return <Label key={i}>{e.ok ? "Turn done" : "Turn stopped"}</Label>;
@@ -137,8 +150,11 @@ export default function ThreadScreen() {
             <Button onPress={() => void Linking.openURL(thread.pr!.url)}>Open pull request #{thread.pr.number}</Button>
           ) : (
             <View style={{ gap: 8 }}>
-              <Button disabled={running || !diff?.uncommitted} onPress={() => void act(() => client.commitThread(id, ""), "Commit these changes")}>
-                Commit
+              <Button
+                disabled={running || !diff?.uncommitted}
+                onPress={() => void act(() => client.commitThread(id, "", red), red ? "Commit although the checks are red" : "Commit these changes")}
+              >
+                {red ? "Commit anyway (checks are red)" : "Commit"}
               </Button>
               <Button kind="ghost" disabled={running || !thread.commit || Boolean(diff?.uncommitted)} onPress={() => void openPr()}>
                 Open pull request
