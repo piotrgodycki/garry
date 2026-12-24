@@ -20,6 +20,11 @@
   reads included (`GARRY_UI_ORIGINS` adds origins). The apps send their device token
   and are not origin checked. A paired device installs or proposes a skill from its
   SKILL.md text only, never from a folder on the computer running Garry.
+- A project's checks are a command run on the computer running Garry, in the
+  work's folder, after an agent's turn. Only that computer can set the command
+  (paired devices get 403). It runs the project's own code, including what the
+  agent just wrote, with your user's rights and without a sandbox, so it gets
+  no GitHub token of Garry's in its environment.
 - `garry serve` listens on `127.0.0.1` only. Phones and other computers connect after
   pairing with a one-time QR code and send a per-device token; see
   [Phones and other computers](./cli-more.md#phones-and-other-computers).

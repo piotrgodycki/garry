@@ -1,4 +1,4 @@
-import { PushError, FileSizeError } from "./manager.js";
+import { PushError, FileSizeError, GateError } from "./manager.js";
 import { CreateRepoError, createRepo, proposeRepo } from "../github/create-repo.js";
 import { githubToken } from "../github/env.js";
 import { remoteSlug } from "./git.js";
@@ -151,8 +151,8 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
     }
     if (m === "POST" && action === "/stop") return json(res, 200, { stopped: threads.stop(id) });
     if (m === "POST" && action === "/commit") {
-      const body = (await readBody(req)) as { message?: string };
-      return json(res, 200, threads.commit(id, String(body.message ?? "")));
+      const body = (await readBody(req)) as { message?: string; ignoreChecks?: boolean };
+      return json(res, 200, threads.commit(id, String(body.message ?? ""), body.ignoreChecks === true));
     }
     if (m === "GET" && action === "/push") return json(res, 200, await threads.pushPreview(id));
     if (m === "POST" && action === "/pr") {
@@ -181,7 +181,7 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
     return (
       fail(
         e,
-        e instanceof PushError || e instanceof FileSizeError || e instanceof CreateRepoError
+        e instanceof PushError || e instanceof FileSizeError || e instanceof GateError || e instanceof CreateRepoError
           ? e.status
           : /still working|wait for the agent/.test(String(e))
             ? 409
