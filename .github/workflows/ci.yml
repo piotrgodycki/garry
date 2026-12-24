@@ -58,7 +58,9 @@ jobs:
           pnpm -C garry-tool check:registry testdata/registry/frontend
           pnpm -C garry-tool check:registry testdata/registry/backend
       - name: Validate skills
-        run: pnpm -C garry-tool check:skills
+        run: |
+          pnpm -C garry-tool check:skills
+          pnpm -C garry-tool test:skills
       # Every skill is a set of instructions an agent follows with access to code
       # and tokens: the pre-installed ones must pass the security audit, and the
       # audit itself must keep catching the known attacks.
