@@ -25,6 +25,12 @@
   (paired devices get 403). It runs the project's own code, including what the
   agent just wrote, with your user's rights and without a sandbox, so it gets
   no GitHub token of Garry's in its environment.
+- An agent is Claude Code run in the work's own copy of the repository. It accepts
+  edits only there; the skills it was given are read-only, a reviewer cannot edit
+  at all, and no agent can push. Its environment carries no tokens, keys or
+  passwords except what Claude Code signs in with. This is Claude Code's own
+  permission check, not a sandbox: `pnpm -C garry-tool real-agent` checks it
+  against the real Claude Code. See [How agents work](./agents.md).
 - `garry serve` listens on `127.0.0.1` only. Phones and other computers connect after
   pairing with a one-time QR code and send a per-device token; see
   [Phones and other computers](./cli-more.md#phones-and-other-computers).

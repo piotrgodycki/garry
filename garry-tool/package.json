@@ -53,6 +53,8 @@
     "test:routes": "tsx src/server/routes.selftest.ts",
     "test:threads": "tsx src/threads/threads.selftest.ts",
     "test:gate": "tsx src/threads/gate.selftest.ts",
+    "real-agent": "tsx src/threads/real-agent.check.ts",
+    "test:isolation": "tsx src/threads/isolation.selftest.ts",
     "test:limits": "tsx src/threads/limits.selftest.ts",
     "test:services": "tsx src/registry/services.selftest.ts",
     "test:features": "tsx src/registry/features.selftest.ts",

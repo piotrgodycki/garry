@@ -41,11 +41,15 @@ There are four ways in, all over the local HTTP API (this computer, or a paired 
 - `create` makes a new branch, `<branchPrefix><slug>-<id>` (the prefix is `garry/` by default, [`threads/settings.ts`](../garry-tool/src/threads/settings.ts)), and a git worktree at `~/.garry/worktrees/<id>` from the repository's current `HEAD` (`addWorktree` in [`threads/git.ts`](../garry-tool/src/threads/git.ts)). Each thread gets its own worktree, so agents of different threads never edit the same files. `join` is the exception: the reviewer or the next chain step shares the worktree and branch of the thread it joins.
 - `send` asks for the agent context of the repository and calls `runTurn`. If building the context throws, the agent still runs with Garry's own rules alone.
 - `runTurn` spawns `claude -p <prompt> --output-format stream-json --verbose` in the worktree (the binary can be replaced with `GARRY_CLAUDE_BIN`), with:
-  - `--permission-mode acceptEdits` and `--allowedTools` limited to reading, editing and read-only git (`DEFAULT_ALLOWED_TOOLS`);
-  - `--disallowedTools` for `git push`, `gh pr` and `git remote`, so an agent can never publish;
-  - `--append-system-prompt` with Garry's rules (stay in the worktree, do not commit or push, end with a summary) followed by the agent context;
+  - `--permission-mode acceptEdits` and `--allowedTools` limited to reading, editing and read-only git (`DEFAULT_ALLOWED_TOOLS`). Claude Code accepts edits only inside the folder it runs in, the worktree, and the folders added to it;
+  - a reviewer gets `--permission-mode default`, no `Edit` or `Write` in `--allowedTools`, and `Edit`, `Write` and `NotebookEdit` in `--disallowedTools`: it reads and reports, it cannot change the code (`toolsFor` in [`threads/agent.ts`](../garry-tool/src/threads/agent.ts));
+  - `--disallowedTools` for `git push`, `gh pr` and `git remote`, so an agent can never publish, and for editing each skills folder it was given, so those stay read-only;
+  - `--model` from the active routing profile: a reviewer runs on the model of the review stage, a writer or a chain step on the model of implement ([`server/agent-model.ts`](../garry-tool/src/server/agent-model.ts));
+  - an environment without tokens, keys and passwords (`agentEnv`): GitHub's, Garry's, a registry's or a cloud's. What Claude Code signs in with (`ANTHROPIC_*`, `CLAUDE_*`) passes;
+  - `--append-system-prompt` with Garry's rules (stay in the worktree, do not commit or push, end with a summary and the line that says how the turn ended) followed by the agent context;
   - `--add-dir` for the folders of the skills it was given;
   - `--resume <sessionId>` on every follow-up, so a thread is one continuous conversation.
+- `pnpm -C garry-tool real-agent` checks these limits against the real Claude Code (signed in; it spends a few cents and is not part of CI): an edit outside the worktree or in a skills folder is refused, a reviewer cannot edit, and a turn ends with the line Garry reads.
 - Only one turn runs per thread: `send` refuses while the thread's agent is still working.
 
 #### What the agent is told (agent context and memory)
