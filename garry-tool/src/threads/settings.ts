@@ -31,6 +31,15 @@ export interface ProjectSettings {
    * 1 nothing, 2 commits the work, 3 commits it and opens a draft pull request. It never merges.
    */
   autonomy: Autonomy;
+  /**
+   * who pays for a turn. any: whatever Claude Code finds (an API key in the environment wins over the plan);
+   * plan: the Claude plan only, so no API key or token reaches the agent
+   */
+  billing: "any" | "plan";
+  /** a turn that Claude Code estimates has cost more than this many dollars is stopped; 0 is no stop */
+  turnBudgetUsd: number;
+  /** how hard the model thinks: low, medium, high, or empty to leave it to the model */
+  effort: "" | "low" | "medium" | "high";
 }
 
 export type Autonomy = 1 | 2 | 3;
@@ -48,6 +57,9 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
   maxAgents: 3,
   dailyBudgetUsd: 0,
   autonomy: 1,
+  billing: "any",
+  turnBudgetUsd: 0,
+  effort: "",
 };
 
 export class SettingsError extends Error {
@@ -115,6 +127,19 @@ export function applySettings(current: ProjectSettings, input: unknown): Project
     const n = typeof i.dailyBudgetUsd === "string" && !i.dailyBudgetUsd.trim() ? NaN : Number(i.dailyBudgetUsd);
     if (!Number.isFinite(n) || n < 0 || n > 10_000) throw new SettingsError("dailyBudgetUsd: 0 (no budget) to 10000");
     next.dailyBudgetUsd = n;
+  }
+  if (i.billing !== undefined) {
+    if (i.billing !== "any" && i.billing !== "plan") throw new SettingsError("billing: any or plan");
+    next.billing = i.billing;
+  }
+  if (i.turnBudgetUsd !== undefined) {
+    const n = typeof i.turnBudgetUsd === "string" && !i.turnBudgetUsd.trim() ? NaN : Number(i.turnBudgetUsd);
+    if (!Number.isFinite(n) || n < 0 || n > 1000) throw new SettingsError("turnBudgetUsd: 0 (no stop) to 1000");
+    next.turnBudgetUsd = n;
+  }
+  if (i.effort !== undefined) {
+    if (!["", "low", "medium", "high"].includes(String(i.effort))) throw new SettingsError("effort: low, medium, high, or empty");
+    next.effort = i.effort as ProjectSettings["effort"];
   }
   if (isProtected(`${next.branchPrefix}work`, next.protectedBranches))
     throw new SettingsError("branchPrefix: Garry's branches would be protected and could never be pushed");

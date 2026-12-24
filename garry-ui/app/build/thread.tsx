@@ -30,8 +30,9 @@ function EventRow({ e }: { e: ThreadEvent }) {
     case "turn_end":
       return (
         <div className={`${styles.ev} ${styles.evEnd}`}>
-          {e.ok ? "Turn done" : "Turn stopped"}
+          {e.ok ? "Turn done" : e.limit ? "Stopped by the plan's limit" : "Turn stopped"}
           {e.costUsd ? ` · $${e.costUsd.toFixed(3)}` : ""}
+          {e.billed ? ` · ${e.billed === "plan" ? "on the plan" : "billed to the API"}` : ""}
         </div>
       );
     case "auto":

@@ -547,6 +547,33 @@ export interface ProjectSettings {
   dailyBudgetUsd: number;
   /** what Garry does by itself with approved, green work: 1 nothing, 2 commits, 3 commits and opens a draft pull request */
   autonomy: 1 | 2 | 3;
+  /** who pays for a turn: whatever Claude Code finds, or the Claude plan only (no API key reaches the agent) */
+  billing: "any" | "plan";
+  /** a turn is stopped once Claude Code estimates it has cost this many dollars; 0 is no stop */
+  turnBudgetUsd: number;
+  /** how hard the model thinks; empty leaves it to the model */
+  effort: "" | "low" | "medium" | "high";
+}
+
+export interface UsageRow {
+  key: string;
+  turns: number;
+  costUsd: number;
+}
+
+/** What the agents used. On a Claude plan the dollars are Claude Code's estimate, not a bill. */
+export interface Usage {
+  days: number;
+  total: { turns: number; costUsd: number };
+  byDay: UsageRow[];
+  byProject: UsageRow[];
+  byModel: UsageRow[];
+  byRole: UsageRow[];
+  byBilling: UsageRow[];
+  /** turns Garry started itself to fix red checks */
+  fixTurns: number;
+  /** turns the plan's usage limit stopped */
+  limitHits: number;
 }
 
 export interface PushPreview {
@@ -592,7 +619,7 @@ export type ThreadEvent =
   | { type: "text"; text: string; at: string }
   | { type: "tool"; id: string; name: string; summary: string; at: string }
   | { type: "tool_result"; id: string; ok: boolean; preview: string; at: string }
-  | { type: "turn_end"; ok: boolean; costUsd?: number; at: string }
+  | { type: "turn_end"; ok: boolean; costUsd?: number; model?: string; billed?: "plan" | "api"; limit?: boolean; at: string }
   | { type: "status"; status: ThreadStatus; at: string }
   | { type: "approval"; request: string; approved: boolean; note?: string; at: string }
   | { type: "auto"; step: "commit" | "pr"; done: boolean; reason: string; at: string }
