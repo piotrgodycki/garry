@@ -16,6 +16,7 @@ request from Garry, and each project decides how:
 | protected branches | `main, master, develop, release/*` | never pushed to, even with a yes |
 | draft PRs | off | open pull requests as drafts |
 | checks | none | one command (for example `pnpm typecheck && pnpm lint && pnpm test`) that Garry runs in the work's folder after every turn of an agent |
+| what the checks are kept from | Garry's and GitHub's tokens | the checks run code an agent has just changed. **Secrets**: no variable that looks like a password, key or token reaches them, Claude's included. **Network**: that, and no network at all (a new network namespace on Linux, `sandbox-exec` on macOS); where this computer cannot do that, the checks are red and say so, they never run open |
 | longest turn | 30 minutes | a turn that takes longer is stopped and the work waits for you; 0 is no limit |
 | agents at once | 3 | how many agents work in this repository at the same time; more work waits for a free agent; 0 is no limit |
 | budget for a day | none | in dollars, counted from what Claude Code reports for each turn (an estimate on a Claude plan); once spent, no new turn starts that day |

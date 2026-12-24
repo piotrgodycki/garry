@@ -1,4 +1,5 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { SECRET } from "./agent.js";
 import type { ThreadEvent } from "./store.js";
 
 /**
@@ -11,6 +12,8 @@ export interface GateOptions {
   command: string;
   baseSha: string;
   timeoutMs?: number;
+  /** secrets: no password, key or token in the environment; network: that, and no network */
+  sandbox?: "off" | "secrets" | "network";
 }
 
 export interface GateResult {
@@ -33,16 +36,41 @@ export const GATE_TIMEOUT_MS = 10 * 60_000;
 const KEEP = 4000;
 
 /** The checks run the project's own code, so they get no token of Garry's or of GitHub. */
-function gateEnv(baseSha: string): NodeJS.ProcessEnv {
+function gateEnv(baseSha: string, sandboxed: boolean): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, GARRY_BASE: baseSha, CI: "1" };
-  for (const key of Object.keys(env)) if (/^(GARRY_.*TOKEN|GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN)$/.test(key)) delete env[key];
+  for (const key of Object.keys(env))
+    if (/^(GARRY_.*TOKEN|GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN)$/.test(key) || (sandboxed && SECRET.test(key))) delete env[key];
   return env;
 }
 
-export const runGate: GateRunner = ({ cwd, command, baseSha, timeoutMs = GATE_TIMEOUT_MS }) => {
+/** How this computer runs a command with no network: a new network namespace on Linux, the system's sandbox on macOS. */
+function isolated(command: string): [string, string[]] | null {
+  if (process.platform === "linux") return ["unshare", ["-r", "-n", "sh", "-c", command]];
+  if (process.platform === "darwin") return ["sandbox-exec", ["-p", "(version 1)(allow default)(deny network*)", "sh", "-c", command]];
+  return null;
+}
+
+let isolates: boolean | undefined;
+
+/** Whether this computer can cut a command off from the network. Asked once. */
+export function canIsolate(): boolean {
+  if (isolates === undefined) {
+    const how = isolated("true");
+    isolates = !!how && spawnSync(how[0], how[1], { stdio: "ignore", timeout: 10_000 }).status === 0;
+  }
+  return isolates;
+}
+
+const NOT_ISOLATED =
+  "The checks could not be cut off from the network on this computer, so they were not run. Set the sandbox for checks to secrets or off in the project's settings, or allow unprivileged user namespaces (Linux).";
+
+export const runGate: GateRunner = ({ cwd, command, baseSha, timeoutMs = GATE_TIMEOUT_MS, sandbox = "off" }) => {
   const started = Date.now();
+  // asked for no network and this computer cannot give it: red, never open
+  if (sandbox === "network" && !canIsolate()) return { stop: () => {}, done: Promise.resolve({ ok: false, output: NOT_ISOLATED, seconds: 0, stopped: false }) };
+  const [bin, args] = (sandbox === "network" && isolated(command)) || ["sh", ["-c", command]];
   // its own process group, so stopping ends whatever the command started
-  const child: ChildProcess = spawn("sh", ["-c", command], { cwd, env: gateEnv(baseSha), stdio: ["ignore", "pipe", "pipe"], detached: true });
+  const child: ChildProcess = spawn(bin, args, { cwd, env: gateEnv(baseSha, sandbox !== "off"), stdio: ["ignore", "pipe", "pipe"], detached: true });
   let output = "";
   let stopped = false;
   let timedOut = false;

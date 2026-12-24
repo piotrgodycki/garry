@@ -51,7 +51,7 @@ export function toolsFor(role: TurnOptions["role"], addDirs: string[] = []): { m
 
 // what Claude Code signs in with; everything else that looks like a secret stays with Garry
 const KEEP = /^(ANTHROPIC_|CLAUDE_|AWS_BEARER_TOKEN_BEDROCK$)/;
-const SECRET = /(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CREDENTIALS?)$|^(GH|GITHUB|GARRY|NPM|AWS)_.*(TOKEN|KEY)/i;
+export const SECRET = /(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CREDENTIALS?)$|^(GH|GITHUB|GARRY|NPM|AWS)_.*(TOKEN|KEY)/i;
 
 // what makes Claude Code bill an API account or another provider instead of the plan
 const API_BILLED = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"];

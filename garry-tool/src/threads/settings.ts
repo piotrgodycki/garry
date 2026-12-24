@@ -38,6 +38,8 @@ export interface ProjectSettings {
   billing: "any" | "plan";
   /** a turn that Claude Code estimates has cost more than this many dollars is stopped; 0 is no stop */
   turnBudgetUsd: number;
+  /** what the checks are kept from: nothing more than Garry's own tokens (off), every secret in the environment, or secrets and the network */
+  gateSandbox: "off" | "secrets" | "network";
   /** how hard the model thinks: low, medium, high, or empty to leave it to the model */
   effort: "" | "low" | "medium" | "high";
 }
@@ -60,6 +62,7 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
   billing: "any",
   turnBudgetUsd: 0,
   effort: "",
+  gateSandbox: "off",
 };
 
 export class SettingsError extends Error {
@@ -136,6 +139,10 @@ export function applySettings(current: ProjectSettings, input: unknown): Project
     const n = typeof i.turnBudgetUsd === "string" && !i.turnBudgetUsd.trim() ? NaN : Number(i.turnBudgetUsd);
     if (!Number.isFinite(n) || n < 0 || n > 1000) throw new SettingsError("turnBudgetUsd: 0 (no stop) to 1000");
     next.turnBudgetUsd = n;
+  }
+  if (i.gateSandbox !== undefined) {
+    if (!["off", "secrets", "network"].includes(String(i.gateSandbox))) throw new SettingsError("gateSandbox: off, secrets or network");
+    next.gateSandbox = i.gateSandbox as ProjectSettings["gateSandbox"];
   }
   if (i.effort !== undefined) {
     if (!["", "low", "medium", "high"].includes(String(i.effort))) throw new SettingsError("effort: low, medium, high, or empty");

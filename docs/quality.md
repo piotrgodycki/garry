@@ -6,7 +6,8 @@ change and your repository.
 1. **The project's checks.** One command per repository (types, lint, tests) that
    Garry runs after every turn that changed something. Red goes back to the agent
    with the output; still red after the retries, the work waits for you. See
-   [Project settings](./project-settings.md).
+   [Project settings](./project-settings.md). A repository can keep every
+   secret, and the network, away from them.
 2. **A reviewer that cannot edit.** In a pair the reviewer reads the diff and
    answers APPROVED or CHANGES. It has no editing tools, runs on the model the
    routing profile gives the review stage, and follows the review skills below.
@@ -59,4 +60,5 @@ instructions for an agent.
 - `quality-levels` when a repository is added. The skill does not pass Garry's
   security audit as written (it describes how to skip a hook), so it is not
   shipped. It needs rewording in `piotrgodycki/skills` first.
-- A sandbox for the project's checks. They run with your user's rights.
+- A sandbox for files. The checks can be kept from secrets and from the network,
+  but they still run with your user's rights on the disk.
