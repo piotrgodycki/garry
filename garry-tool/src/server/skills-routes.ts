@@ -19,11 +19,17 @@ import { githubToken } from "../github/env.js";
 import { json, readBody } from "./http.js";
 import type { RouteGroup } from "./context.js";
 
+/** A folder named by path is read on this computer, so only this computer may name one. */
+const readsThisComputer = (body: InstallRequest) =>
+  !(typeof body.content === "string" && body.content.trim()) && typeof body.path === "string" && body.path.trim() !== "";
+const PATH_REFUSED = { error: "a skill is installed from a folder on the computer running Garry; send its SKILL.md text instead" };
+
 /** Returns false when the request is not about skills. */
 export const skillRoutes: RouteGroup = async (req, res, path, ctx) => {
   const { cfg } = ctx;
   if (req.method === "POST" && path === "/api/skills/install") {
     const body = (await readBody(req)) as InstallRequest & { scope?: unknown };
+    if (!ctx.local && readsThisComputer(body)) return json(res, 403, PATH_REFUSED);
     try {
       // a skill for one project, repository or service: installed here, turned on only in that layer
       const scope = body.scope === undefined ? null : parseScope(body.scope);
@@ -51,6 +57,7 @@ export const skillRoutes: RouteGroup = async (req, res, path, ctx) => {
   // Propose a skill to the team: a pull request that the skill-audit workflow and a reviewer must pass
   if (req.method === "POST" && path === "/api/skills/propose") {
     const body = (await readBody(req)) as InstallRequest;
+    if (!ctx.local && readsThisComputer(body)) return json(res, 403, PATH_REFUSED);
     const token = githubToken();
     if (!token) return json(res, 400, { error: "set GARRY_GITHUB_TOKEN in .env.local to open pull requests" });
     try {

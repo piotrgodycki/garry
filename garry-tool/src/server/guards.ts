@@ -23,12 +23,13 @@ export function admit(req: IncomingMessage, res: ServerResponse, url: URL, hosts
 }
 
 /**
- * Browsers never send a bearer token on their own, so an app's writes need no origin check.
- * This computer and paired browsers (cookie) do: another site open in the same browser must not write.
+ * Browsers never send a bearer token on their own, so an app's requests need no origin check.
+ * This computer and paired browsers (cookie) do: CORS lets any site read the answers, so
+ * another site open in the same browser must neither write nor read.
  */
-export function writeRefused(req: IncomingMessage, res: ServerResponse, caller: Caller): boolean {
+export function originRefused(req: IncomingMessage, res: ServerResponse, caller: Caller): boolean {
   const bearer = Boolean(caller.device && req.headers.authorization?.startsWith("Bearer "));
-  if ((req.method !== "POST" && req.method !== "DELETE") || bearer || writeAllowed(req)) return false;
-  json(res, 403, { error: `writes are not allowed from ${req.headers.origin}; add it to GARRY_UI_ORIGINS` });
+  if (bearer || writeAllowed(req)) return false;
+  json(res, 403, { error: `requests are not allowed from ${req.headers.origin}; add it to GARRY_UI_ORIGINS` });
   return true;
 }

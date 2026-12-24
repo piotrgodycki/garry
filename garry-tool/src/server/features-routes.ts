@@ -8,6 +8,7 @@ import { loadWorkspace } from "../workspace/workspace.js";
 import { listManifests } from "../sync/registryIO.js";
 import { FeatureError, createFeature, removeFeature, type FeatureInput } from "../registry/features.js";
 import { githubToken } from "../github/env.js";
+import { SDLC_STAGES } from "../registry/schema/schema.js";
 import { GitHub, parseSlug } from "../github/client.js";
 import { CORS, json, readBody } from "./http.js";
 import type { ServerConfig } from "./server.js";
@@ -22,7 +23,8 @@ function setFeatureStatus(registry: string, id: string, status: string): boolean
     const src = readFileSync(file, "utf8");
     const m = /^(---\r?\n[\s\S]*?\r?\n---)/.exec(src);
     if (!m) continue;
-    if (!new RegExp(`(^|\\n)\\s*id:\\s*${id}(\\s|$)`).test(m[1])) continue;
+    const ids = /(?:^|\n)\s*id:\s*(\S+)/.exec(m[1]);
+    if (ids?.[1] !== id) continue;
     const updated = m[1].replace(/(\n\s*status:\s*).*/, `$1${status}`);
     writeFileSync(file, src.replace(m[1], updated));
     return true;
@@ -193,11 +195,11 @@ export const featureRoutes: RouteGroup = async (req, res, path, ctx) => {
   const postStatus = /^\/api\/features\/([^/]+)\/status$/.exec(path);
   if (req.method === "POST" && postStatus) {
     const id = decodeURIComponent(postStatus[1]);
-    const body = (await readBody(req)) as { status?: string };
-    if (!body.status) return json(res, 400, { error: "status is required" });
-    const ok = setFeatureStatus(cfg.registry, id, body.status);
-    if (!ok) return json(res, 404, { error: `feature ${id} not found` });
-    return json(res, 200, { ok: true, id, status: body.status });
+    // written into the frontmatter as is, so only a stage's name
+    const status = String(((await readBody(req)) as { status?: unknown }).status ?? "");
+    if (!(SDLC_STAGES as readonly string[]).includes(status)) return json(res, 400, { error: `status: one of ${SDLC_STAGES.join(", ")}` });
+    if (!setFeatureStatus(cfg.registry, id, status)) return json(res, 404, { error: `feature ${id} not found` });
+    return json(res, 200, { ok: true, id, status });
   }
 
   const postModels = /^\/api\/features\/([^/]+)\/service-models$/.exec(path);
