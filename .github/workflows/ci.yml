@@ -108,6 +108,7 @@ jobs:
           pnpm -C garry-tool test:run
           pnpm -C garry-tool test:pins
           pnpm -C garry-tool test:usage
+          pnpm -C garry-tool test:review
           pnpm -C garry-tool test:sandbox
           pnpm -C garry-tool test:run-limits
           pnpm -C garry-tool test:outcome
