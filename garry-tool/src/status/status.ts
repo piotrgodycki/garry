@@ -1,6 +1,7 @@
 import type { ThreadManager } from "../threads/manager.js";
 import type { Thread, ThreadEvent } from "../threads/store.js";
 import { gateSummary, lastGate } from "../threads/gate.js";
+import { turnOutcome } from "./outcome.js";
 
 /**
  * One status for the Mac menu bar, the iPhone app and the dashboard, derived
@@ -17,6 +18,8 @@ export interface StatusItem {
   state: Exclude<GarryState, "idle">;
   /** one line: what it is doing, what it asks, or that it is ready */
   detail: string;
+  /** the action an agent wants a person's yes for, when that is what it waits on */
+  approval?: string;
   at: string;
 }
 
@@ -59,8 +62,11 @@ function whyStopped(events: ThreadEvent[]): string {
   return "";
 }
 
-/** A turn that ends by asking: the last sentence is a question. */
+/** A turn that waits for a person: the agent says so on its last line, or its last sentence is a question. */
 export function asksSomething(text: string): boolean {
+  // the agent's own word on how the turn ended wins over guessing from punctuation
+  const said = turnOutcome(text);
+  if (said.kind !== "none") return said.kind !== "done";
   const last = text.trim().split(/\n+/).filter(Boolean).pop() ?? "";
   return /\?\s*\**\s*$/.test(last);
 }
@@ -81,7 +87,11 @@ export function threadState(t: Thread, events: ThreadEvent[], running: boolean, 
   if (!turn) return null;
   if (!turn.ok || t.status === "error")
     return { ...base, state: "needs-you", detail: clip(whyStopped(events) || "Stopped before finishing: look at what happened"), at: turn.at };
-  if (asksSomething(turn.text)) return { ...base, state: "needs-you", detail: clip(turn.text.trim().split(/\n+/).pop() ?? ""), at: turn.at };
+  if (asksSomething(turn.text)) {
+    const said = turnOutcome(turn.text);
+    if (said.kind === "approve") return { ...base, state: "needs-you", detail: clip(`Wants your yes: ${said.detail}`), approval: said.detail, at: turn.at };
+    return { ...base, state: "needs-you", detail: clip(said.kind === "ask" ? said.detail : (turn.text.trim().split(/\n+/).pop() ?? "")), at: turn.at };
+  }
   const gate = lastGate(events);
   if (gate && !gate.ok)
     return { ...base, state: "needs-you", detail: clip(`The checks are red: ${gateSummary(gate.output) || "look at what they printed"}`), at: gate.at };

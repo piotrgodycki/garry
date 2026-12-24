@@ -353,6 +353,8 @@ export interface GarryStatusItem {
   projectId: string;
   state: "working" | "needs-you" | "done";
   detail: string;
+  /** the action an agent wants a person's yes for */
+  approval?: string;
   at: string;
 }
 export interface GarryStatus {
@@ -391,7 +393,7 @@ export interface LiveAsk {
   threadId: string;
   title: string;
   project: string;
-  kind: "question" | "stopped";
+  kind: "question" | "approval" | "stopped";
   text: string;
   at: string;
 }
@@ -575,6 +577,7 @@ export type ThreadEvent =
   | { type: "tool_result"; id: string; ok: boolean; preview: string; at: string }
   | { type: "turn_end"; ok: boolean; costUsd?: number; at: string }
   | { type: "status"; status: ThreadStatus; at: string }
+  | { type: "approval"; request: string; approved: boolean; note?: string; at: string }
   | { type: "gate"; ok: boolean; output: string; seconds: number; at: string }
   | { type: "git"; action: "commit" | "pr" | "repo"; detail: string; at: string }
   | { type: "error"; message: string; at: string };

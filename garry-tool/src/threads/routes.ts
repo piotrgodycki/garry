@@ -154,6 +154,12 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
       threads.send(id, String(body.text ?? ""));
       return json(res, 200, { ok: true });
     }
+    if (m === "POST" && action === "/approval") {
+      const body = (await readBody(req)) as { approve?: unknown; note?: unknown };
+      if (typeof body.approve !== "boolean") return json(res, 400, { error: "approve: true or false" });
+      threads.decide(id, body.approve, typeof body.note === "string" ? body.note : "");
+      return json(res, 200, { ok: true });
+    }
     if (m === "POST" && action === "/stop") return json(res, 200, { stopped: threads.stop(id) });
     if (m === "POST" && action === "/commit") {
       const body = (await readBody(req)) as { message?: string; ignoreChecks?: boolean };

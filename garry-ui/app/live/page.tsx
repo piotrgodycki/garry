@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import type { LiveAsk, LiveLane, LiveState, LiveView, ThreadEvent } from "garry-client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { LiveLane, LiveState, LiveView, ThreadEvent } from "garry-client";
 import Link from "../lib/router";
 import { useNavigate } from "react-router";
 import { client } from "../lib/client";
 import { Icon } from "../icons";
 import { PageHeader, ServerNotice, Skeleton } from "../ui";
 import styles from "./live.module.css";
-import CrewFace, { type CrewState } from "../Crew";
+import CrewFace from "../Crew";
 import Illustrated from "../Illustrations";
+import Ask from "./Ask";
+import { face } from "./util";
 
 const WORD: Record<LiveState, string> = { work: "Working", wait: "Needs you", fail: "Failed", done: "Ready" };
 const ZOOMS = [
@@ -18,13 +20,8 @@ const ZOOMS = [
 type Zoom = (typeof ZOOMS)[number]["key"];
 
 const hm = (t: number) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const ago = (iso: string, now: number) => {
-  const m = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
-  return m < 1 ? "just now" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
-};
 const money = (n: number) => `$${n.toFixed(2)}`;
 /** The crew face for a lane's state; a shipped lane rests. */
-const face = (s: string): CrewState => (s === "work" || s === "wait" || s === "fail" || s === "done" ? s : "idle");
 
 /** The window a zoom shows: up to a little after now, so the now line has room. */
 function windowOf(zoom: Zoom, now: number): { start: number; end: number; step: number } {
@@ -293,84 +290,6 @@ function Timeline({
         <span className={styles.nowLine} style={{ left: `calc(var(--who) + (100% - var(--who)) * ${pct(now) / 100})` }} aria-hidden="true" />
       </div>
     </div>
-  );
-}
-
-function Ask({ ask, now, onDone }: { ask: LiveAsk; now: number; onDone: () => void }) {
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const send = async (message: string) => {
-    if (!message.trim()) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await client.sendMessage(ask.threadId, message.trim());
-      setText("");
-      onDone();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    void send(text);
-  };
-  const question = ask.kind === "question";
-  return (
-    <article className={styles.ask} data-kind={ask.kind} aria-label={`${ask.title}: ${question ? "asks a question" : "stopped before finishing"}`}>
-      <div className={styles.askTop}>
-        <CrewFace role="dev" state={face(question ? "wait" : "fail")} />
-        <div className={styles.askWho}>
-          <span>
-            <b>{ask.title}</b> · {ask.project}
-          </span>
-          <strong>{question ? "Asks a question" : "Stopped before finishing"}</strong>
-        </div>
-        <span className={styles.age}>{ago(ask.at, now)}</span>
-      </div>
-      {question || ask.text !== "Stopped before finishing" ? (
-        <p className={question ? styles.msg : `${styles.msg} ${styles.mono}`}>{ask.text}</p>
-      ) : (
-        <p className={styles.msg}>It did not say why. Let it fix what went wrong, or open the work to look.</p>
-      )}
-      {question ? (
-        <form className={styles.answer} onSubmit={submit}>
-          <input
-            className="input"
-            aria-label={`answer ${ask.title}`}
-            placeholder="Type your answer"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            disabled={busy}
-          />
-          <button className="btn btnPrimary" type="submit" disabled={busy || !text.trim()}>
-            Send
-          </button>
-        </form>
-      ) : (
-        <div className={styles.acts}>
-          <button
-            className="btn btnPrimary"
-            type="button"
-            disabled={busy}
-            onClick={() => void send("That stopped before finishing. Look at what went wrong, fix it, and finish the task.")}
-          >
-            Let it fix
-          </button>
-        </div>
-      )}
-      <Link className={styles.open} href={`/build/${ask.threadId}`}>
-        Open the work
-      </Link>
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-    </article>
   );
 }
 

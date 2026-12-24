@@ -42,11 +42,17 @@ const review = () => {
 };
 const text = prompt.startsWith("[review]")
   ? review()
-  : prompt.includes("ASK")
-    ? "I added the button.\nShould it be red or blue?"
-    : resume
-      ? `resumed ${resume}`
-      : "wrote NOTES.md";
+  : prompt.includes("MIDASK")
+    ? "Which color? I will wait.\nHere is what I did so far.\nGARRY: ask Which color should the button be"
+    : prompt.includes("RHETORICAL")
+      ? "Done. Want more? Just say so. Is that ok?\nGARRY: done"
+      : prompt.includes("APPROVE")
+        ? "I can drop the old table.\nGARRY: approve drop the legacy orders table"
+        : prompt.includes("ASK")
+          ? "I added the button.\nShould it be red or blue?"
+          : resume
+            ? `resumed ${resume}`
+            : "wrote NOTES.md";
 out({ type: "assistant", message: { content: [{ type: "text", text }] } });
 const failed = prompt.includes("FAIL");
 out({ type: "result", subtype: failed ? "error_during_execution" : "success", is_error: failed, total_cost_usd: 0.01, session_id: resume ?? "fake-session-1" });
