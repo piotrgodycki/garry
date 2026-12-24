@@ -90,3 +90,21 @@ export function removeFeature(registry: string, id: string): void {
   if (!doc) throw new FeatureError(`no feature ${id}`, 404);
   unlinkSync(doc.file);
 }
+
+/** Updates the status: field in a feature's frontmatter. Returns false if not found. */
+export function setFeatureStatus(registry: string, id: string, status: string): boolean {
+  const dir = join(registry, "features");
+  if (!existsSync(dir)) return false;
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".md"))) {
+    const file = join(dir, f);
+    const src = readFileSync(file, "utf8");
+    const m = /^(---\r?\n[\s\S]*?\r?\n---)/.exec(src);
+    if (!m) continue;
+    const ids = /(?:^|\n)\s*id:\s*(\S+)/.exec(m[1]);
+    if (ids?.[1] !== id) continue;
+    const updated = m[1].replace(/(\n\s*status:\s*).*/, `$1${status}`);
+    writeFileSync(file, src.replace(m[1], updated));
+    return true;
+  }
+  return false;
+}

@@ -5,6 +5,7 @@ import { apiBase } from "../../lib/api";
 import { offered, tierOf } from "../../ModelChip";
 import { PageHeader, Skeleton } from "../../ui";
 import Select from "../../Select";
+import RunPanel from "./RunPanel";
 
 interface Task {
   stage: string;
@@ -65,6 +66,11 @@ export default function Activity() {
       const d = JSON.parse((e as MessageEvent).data) as { index: number };
       setRunning(d.index);
       setDoneCount(d.index - 1);
+    });
+    // a real run that waits (at a gate, on a question) has no task running
+    es.addEventListener("run", (e) => {
+      const d = JSON.parse((e as MessageEvent).data) as { status: string };
+      if (d.status !== "running") setRunning(null);
     });
     es.addEventListener("done", () => {
       setRunning(null);
@@ -127,7 +133,7 @@ export default function Activity() {
         }
         actions={
           finished ? (
-            <span className="badge ok">Shipped (dry run)</span>
+            <span className="badge ok">All stages done</span>
           ) : running !== null ? (
             <span className="badge run">
               <span className="dot run" />
@@ -138,6 +144,8 @@ export default function Activity() {
           )
         }
       />
+
+      <RunPanel id={id} total={plan.tasks.length} onChange={() => setRunKey((k) => k + 1)} />
 
       <section className="section">
         <div className="sectionHead">

@@ -13,6 +13,7 @@ import { runFeature } from "../commands/feature.js";
 import { createFeature } from "../registry/features.js";
 import { defaultSkillsRoot } from "../paths.js";
 
+process.env.GARRY_HOME = mkdtempSync(join(tmpdir(), "garry-delegate-home-"));
 process.env.GARRY_CLAUDE_BIN = fileURLToPath(new URL("../threads/testdata/fake-claude.mjs", import.meta.url));
 const home = mkdtempSync(join(tmpdir(), "garry-delegate-"));
 const argsFile = join(home, "args.jsonl");
@@ -121,7 +122,19 @@ const repos = plan.order.map((service) => ({ service, dir: join(ws, service) }))
 for (const r of repos) mkdirSync(r.dir);
 writeFileSync(join(ws, ".garry-workspace.json"), JSON.stringify({ id: "FEAT-123", branch: "feat/FEAT-123", registry, repos }));
 reset();
-await quiet(() => runFeature(["FEAT-123", "--live", "--registry", registry, "--skills", skills, "--ws", ws]));
+const live123 = (...more: string[]) => quiet(() => runFeature(["FEAT-123", ...more, "--registry", registry, "--skills", skills, "--ws", ws]));
+await live123("--live");
+const specTasks = plan.tasks.filter((t) => t.stage === "spec").length;
+expect("--live stops after the spec and waits for a yes", calls().length === specTasks, `${calls().length} of ${specTasks}`);
+await live123("--live");
+expect("running it again does not pass the gate", calls().length === specTasks);
+await live123("--decline", "spec", "--note", "not yet");
+expect("a no keeps it there", calls().length === specTasks);
+expect("a gate that is not waiting is refused", (await rejects(() => live123("--approve", "integrate"))) !== null && calls().length === specTasks);
+await live123("--approve", "spec");
+expect("after a yes it runs up to the contract gate", calls().length === plan.tasks.findIndex((t) => t.stage === "implement"));
+await live123("--approve", "contracts");
+await live123("--approve", "integrate");
 c = calls();
 const perService = plan.tasks.filter((t) => t.scope === "service").length / plan.order.length;
 expect("--live runs every task of the plan", c.length === plan.tasks.length, `${c.length} of ${plan.tasks.length}`);

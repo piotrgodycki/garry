@@ -95,3 +95,51 @@
   text-overflow: ellipsis;
   max-width: 180px;
 }
+
+.run {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.run[data-state="gate"],
+.run[data-state="needs-you"] {
+  border-color: color-mix(in srgb, var(--state-wait) 45%, var(--border));
+}
+.runHead {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.runHead strong {
+  flex: 1;
+  min-width: 12ch;
+}
+.runText {
+  margin: 0;
+  color: var(--text-2);
+}
+.runLog {
+  margin: 0;
+  padding: 9px 10px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font: 12px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+}
+.runActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.runActions input {
+  flex: 1;
+  min-width: 16ch;
+}

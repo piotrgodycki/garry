@@ -13,6 +13,8 @@ import { DeviceStore } from "./auth.js";
 import type { RouteCtx, RouteGroup, Services } from "./context.js";
 import { deviceRoutes, pairRoute } from "./device-routes.js";
 import { featureRoutes } from "./features-routes.js";
+import { runRoutes } from "./run-routes.js";
+import type { PipelineRuns } from "../orchestrate/run.js";
 import { admit, originRefused } from "./guards.js";
 import { CORS, json } from "./http.js";
 import { layerRoutes, wireAgentContext } from "./layers-routes.js";
@@ -36,6 +38,7 @@ export interface ServerConfig {
   queue?: GarryQueue;
   teams?: Teams;
   terminals?: TerminalManager;
+  runs?: PipelineRuns;
 }
 
 /** Tried in order after the caller was let in; the first that handles the request wins. */
@@ -50,6 +53,7 @@ const ROUTES: RouteGroup[] = [
   registryRoutes,
   layerRoutes,
   skillRoutes,
+  runRoutes,
   featureRoutes,
   statusRoutes,
 ];

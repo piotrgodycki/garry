@@ -6,9 +6,14 @@ themselves see [cli.md](./cli.md).
 
 > **Status today.** Garry composes the full pipeline (stages, skills, agents,
 > models, delegation order) and shows it in the CLI and in the dashboard.
-> `garry feature` is a dry run by default; `garry feature --live` hands each task
-> to Claude Code (one turn per task, in the registry or the service's worktree).
-> The dashboard still replays the plan as a simulation. Everything below marked *planned* is designed, not built.
+> `garry feature` is a dry run by default; `garry feature --live`, or **Run with
+> agents** on the feature's page, hands each task to Claude Code (one turn per
+> task, in the registry or the service's worktree). A run stops for a person's
+> yes at three gates: after the spec, before the services are implemented when
+> the feature changes a contract, and before integrating. It also stops when an
+> agent asks something or fails. While a run exists the feature's status follows
+> it and cannot be moved past a gate nobody approved. Without a run the page
+> shows a preview of the plan. Everything below marked *planned* is designed, not built.
 
 ## The idea in one paragraph
 
@@ -169,8 +174,8 @@ push while the pull request is in review. Details in the
 | Skills manifest and validation | built (some skills planned) |
 | Pipeline composition, delegation order, routing | built |
 | Workspaces (worktrees), contract sync, draft pull requests | built |
-| Dashboard and live view of the plan | built (simulated stream) |
+| Dashboard and live view of the plan | built (the run when there is one, else a preview) |
 | Screenshots on pull requests | built |
-| Agents that call a model and write code | built from the CLI (`garry feature --live`, Claude Code); the dashboard still simulates |
+| Agents that call a model and write code | built (`garry feature --live` and **Run with agents**, Claude Code), with a person at the gates |
 | Local skills: install your own from the Skills page or `garry skills add` | built |
 | `garry doctor` | planned |

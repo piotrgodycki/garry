@@ -2,7 +2,7 @@
  * A feature's pipeline run with a person at its gates: after the spec, before implementing when a
  * contract changes, and before integrating. Run with: pnpm -C garry-tool test:run
  */
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -200,8 +200,39 @@ expect(
   "a status can still be set by hand while no run exists",
   (await call("POST", `/api/features/${api.id}/status`, { status: "plan" })).status === 200 && statusOf(api.id) === "plan",
 );
-await new Promise<void>((r) => srv.close(() => r()));
+
+// with a workspace, the run starts, stops at its gate, and a phone or the dashboard answers it
+const wsDir = join(home, "ws-root", api.id);
+mkdirSync(join(wsDir, "shell"), { recursive: true });
+writeFileSync(
+  join(wsDir, ".garry-workspace.json"),
+  JSON.stringify({ id: api.id, branch: `feat/${api.id}`, registry, repos: [{ service: "shell", dir: join(wsDir, "shell") }] }),
+);
+const started = await call("POST", `/api/features/${api.id}/run`);
+expect("a run starts over the API", started.status === 200 && started.body.running === true, JSON.stringify(started.body).slice(0, 200));
+const state = async () => (await call("GET", `/api/features/${api.id}/run`)).body as { run: { status: string; gate?: string } | null; running: boolean };
+for (let i = 0; i < 200 && (await state()).running; i++) await new Promise((r) => setTimeout(r, 50));
+expect(
+  "it runs the spec with an agent and waits at the gate",
+  (await state()).run?.status === "gate" && (await state()).run?.gate === "spec" && statusOf(api.id) === "spec",
+);
+const past = await call("POST", `/api/features/${api.id}/status`, { status: "implement" });
+expect("the status cannot be moved past a gate by hand", past.status === 409 && statusOf(api.id) === "spec", JSON.stringify(past));
+const hangUp = new AbortController();
+const stream = await fetch(`${base}/api/features/${api.id}/stream`, { signal: hangUp.signal });
+const chunk = new TextDecoder().decode((await stream.body!.getReader().read()).value);
+hangUp.abort();
+expect("the stream shows the run, not the preview", chunk.includes('"live":true') && chunk.includes('"gate":"spec"'), chunk.slice(0, 200));
+const yes = await call("POST", `/api/features/${api.id}/gates/spec`, { approve: true, note: "looks right" });
+expect("a yes at the gate is taken over the API", yes.status === 200);
+for (let i = 0; i < 400 && (await state()).running; i++) await new Promise((r) => setTimeout(r, 50));
+expect(
+  "the run goes on to the next gate, and the status follows",
+  (await state()).run?.gate === "integrate" && statusOf(api.id) === "test",
+  `${(await state()).run?.gate} ${statusOf(api.id)}`,
+);
 srv.closeAllConnections?.();
+await new Promise<void>((r) => srv.close(() => r()));
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);
