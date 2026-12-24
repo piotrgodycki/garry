@@ -34,6 +34,8 @@ function EventRow({ e }: { e: ThreadEvent }) {
           {e.costUsd ? ` · $${e.costUsd.toFixed(3)}` : ""}
         </div>
       );
+    case "auto":
+      return <div className={`${styles.ev} ${e.done ? styles.evEnd : styles.evBad}`}>{e.reason}</div>;
     case "approval":
       return (
         <div className={`${styles.ev} ${styles.evEnd}`}>

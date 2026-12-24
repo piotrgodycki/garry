@@ -26,7 +26,14 @@ export interface ProjectSettings {
   maxAgents: number;
   /** what the agents of this repository may cost in a day, in dollars as Claude Code reports them; 0 is no budget */
   dailyBudgetUsd: number;
+  /**
+   * what Garry does by itself once the checks are green and the reviewer approved:
+   * 1 nothing, 2 commits the work, 3 commits it and opens a draft pull request. It never merges.
+   */
+  autonomy: Autonomy;
 }
+
+export type Autonomy = 1 | 2 | 3;
 
 export const DEFAULT_SETTINGS: ProjectSettings = {
   push: "ask",
@@ -40,6 +47,7 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
   turnMinutes: 30,
   maxAgents: 3,
   dailyBudgetUsd: 0,
+  autonomy: 1,
 };
 
 export class SettingsError extends Error {
@@ -110,6 +118,15 @@ export function applySettings(current: ProjectSettings, input: unknown): Project
   }
   if (isProtected(`${next.branchPrefix}work`, next.protectedBranches))
     throw new SettingsError("branchPrefix: Garry's branches would be protected and could never be pushed");
+  if (i.autonomy !== undefined) {
+    const n = Number(i.autonomy);
+    if (n !== 1 && n !== 2 && n !== 3)
+      throw new SettingsError("autonomy: 1 (you commit), 2 (Garry commits approved work) or 3 (and opens a draft pull request)");
+    next.autonomy = n;
+  }
+  // level 3 pushes without asking, so the project has to allow that in so many words
+  if (next.autonomy === 3 && next.push !== "allow")
+    throw new SettingsError("autonomy 3 opens pull requests by itself: set push to allow, or lower autonomy first");
   return next;
 }
 

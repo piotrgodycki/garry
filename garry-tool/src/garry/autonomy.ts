@@ -1,0 +1,37 @@
+import type { ThreadManager } from "../threads/manager.js";
+import { lastGate } from "../threads/gate.js";
+
+/**
+ * What Garry does by itself with work a reviewer approved, by the project's
+ * autonomy level: 1 nothing, 2 a commit, 3 a commit and a draft pull request.
+ * Only with green checks, never a merge, and every step, taken or not, goes
+ * into the work's log with the reason.
+ */
+const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export async function afterApproval(threads: ThreadManager, threadId: string, task: string): Promise<void> {
+  const t = threads.store.get(threadId);
+  if (!t) return;
+  const settings = threads.store.settings(t.projectId);
+  const level = settings.autonomy;
+  if (level < 2) return;
+  if (threads.halted) return threads.note(t.id, "commit", false, "All agents are stopped, so Garry does nothing by itself.");
+  if (!settings.gate) return threads.note(t.id, "commit", false, "Not committed: the project has no checks set, so nothing but the review proves the work.");
+  const gate = lastGate(threads.store.events(t.id));
+  if (!gate?.ok) return threads.note(t.id, "commit", false, "Not committed: the checks did not run green on this work.");
+
+  try {
+    threads.commit(t.id, task.trim().split("\n")[0].slice(0, 72));
+  } catch (e) {
+    return threads.note(t.id, "commit", false, `Not committed: ${why(e)}`);
+  }
+  threads.note(t.id, "commit", true, `Committed by Garry: the checks are green and the reviewer approved (autonomy ${level}).`);
+  if (level < 3) return;
+
+  try {
+    await threads.openPr(t.id, undefined, undefined, false, undefined, true);
+  } catch (e) {
+    return threads.note(t.id, "pr", false, `No pull request opened: ${why(e)}`);
+  }
+  threads.note(t.id, "pr", true, "Draft pull request opened by Garry: the work is committed, checked and approved (autonomy 3). Merging stays with you.");
+}

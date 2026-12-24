@@ -51,6 +51,7 @@ export type ThreadEvent =
   | { type: "turn_end"; ok: boolean; costUsd?: number; at: string }
   | { type: "status"; status: ThreadStatus; at: string }
   | { type: "approval"; request: string; approved: boolean; note?: string; at: string }
+  | { type: "auto"; step: "commit" | "pr"; done: boolean; reason: string; at: string }
   | { type: "gate"; ok: boolean; output: string; seconds: number; at: string }
   | { type: "git"; action: "commit" | "pr" | "repo"; detail: string; at: string }
   | { type: "error"; message: string; at: string };
