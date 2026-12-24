@@ -16,6 +16,10 @@ export interface ProjectSettings {
   draftPr: boolean;
   /** a commit with a file over this many tokens (bytes / 4) is refused, so agents can read files whole; 0 turns it off */
   maxFileTokens: number;
+  /** the project's checks: one command Garry runs in the worktree after an agent's turn; empty runs none */
+  gate: string;
+  /** how many times a red result goes back to the agent before Garry asks a person */
+  gateRetries: number;
 }
 
 export const DEFAULT_SETTINGS: ProjectSettings = {
@@ -25,6 +29,8 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
   protectedBranches: ["main", "master", "develop", "release/*"],
   draftPr: false,
   maxFileTokens: 5000,
+  gate: "",
+  gateRetries: 2,
 };
 
 export class SettingsError extends Error {
@@ -69,6 +75,16 @@ export function applySettings(current: ProjectSettings, input: unknown): Project
     const n = Number(i.maxFileTokens);
     if (!Number.isInteger(n) || (n !== 0 && (n < 500 || n > 100_000))) throw new SettingsError("maxFileTokens: 0 (off) or 500 to 100000");
     next.maxFileTokens = n;
+  }
+  if (i.gate !== undefined) {
+    const g = String(i.gate).trim();
+    if (g.length > 500 || /[\r\n]/.test(g)) throw new SettingsError("gate: one command on one line, up to 500 characters");
+    next.gate = g;
+  }
+  if (i.gateRetries !== undefined) {
+    const n = Number(i.gateRetries);
+    if (!Number.isInteger(n) || n < 0 || n > 5) throw new SettingsError("gateRetries: 0 to 5");
+    next.gateRetries = n;
   }
   if (isProtected(`${next.branchPrefix}work`, next.protectedBranches))
     throw new SettingsError("branchPrefix: Garry's branches would be protected and could never be pushed");

@@ -89,7 +89,9 @@ export class GarryClient extends RegistryClient {
   sendMessage = (id: string, text: string) => this.post<{ ok: true }>(`/api/threads/${id}/messages`, { text });
   stopThread = (id: string) => this.post<{ stopped: boolean }>(`/api/threads/${id}/stop`, {});
   threadDiff = (id: string) => this.request<ThreadDiff>(`/api/threads/${id}/diff`);
-  commitThread = (id: string, message: string) => this.post<Thread>(`/api/threads/${id}/commit`, { message });
+  /** Red checks refuse the commit with 412; ignoreChecks makes it anyway, on a person's word. */
+  commitThread = (id: string, message: string, ignoreChecks = false) =>
+    this.post<Thread>(`/api/threads/${id}/commit`, { message, ...(ignoreChecks ? { ignoreChecks } : {}) });
   /** create is what Garry would make when there is no remote yet. */
   githubRepo = (projectId: string) =>
     this.request<{ remote: string | null; create: { owner: string; name: string } | null }>(`/api/projects/${projectId}/github-repo`);

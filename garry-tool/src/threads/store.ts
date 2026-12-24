@@ -44,12 +44,13 @@ export interface Thread {
 
 /** What a thread shows: the conversation, normalized from the agent's own stream. */
 export type ThreadEvent =
-  | { type: "user"; text: string; at: string }
+  | { type: "user"; text: string; at: string; /** sent by Garry, not typed by a person: the project's red checks */ auto?: "gate" }
   | { type: "text"; text: string; at: string }
   | { type: "tool"; id: string; name: string; summary: string; at: string }
   | { type: "tool_result"; id: string; ok: boolean; preview: string; at: string }
   | { type: "turn_end"; ok: boolean; costUsd?: number; at: string }
   | { type: "status"; status: ThreadStatus; at: string }
+  | { type: "gate"; ok: boolean; output: string; seconds: number; at: string }
   | { type: "git"; action: "commit" | "pr" | "repo"; detail: string; at: string }
   | { type: "error"; message: string; at: string };
 

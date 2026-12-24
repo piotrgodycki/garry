@@ -195,6 +195,19 @@ request from Garry, and each project decides how:
 | branch prefix | `garry/` | new work: `garry/<what>-<id>` |
 | protected branches | `main, master, develop, release/*` | never pushed to, even with a yes |
 | draft PRs | off | open pull requests as drafts |
+| checks | none | one command (for example `pnpm typecheck && pnpm lint && pnpm test`) that Garry runs in the work's folder after every turn of an agent |
+| times red checks go back | 2 | how often a red result is sent back to the agent to fix (0 to 5) before the work waits for you |
+
+Agents cannot run tests or a linter themselves, so the checks are how their work
+gets verified before you see it: when a turn ends with changes, Garry runs the
+command and shows the result in the thread. Green work is ready for review. A
+red result goes back to the agent with what the checks printed, and the thread
+keeps counting as working, so a reviewer or the next step of a chain starts
+only once the checks are green. Checks that stay red make the work need you,
+and a commit is then refused unless you choose **Commit anyway**. A turn that
+ends with a question is not checked (it waits for your answer), and neither is
+a reviewer's. The command gets `GARRY_BASE` (the commit the work started from)
+and `CI=1`, never Garry's GitHub token, and is stopped after 10 minutes.
 
 Pushes are never forced and push only the thread's own branch. Change the
 settings on the Build page (Push and branch settings, this computer only) or:
