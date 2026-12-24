@@ -1,5 +1,6 @@
 import type { ThreadManager } from "../threads/manager.js";
 import type { Thread, ThreadEvent } from "../threads/store.js";
+import { gateSummary, lastGate } from "../threads/gate.js";
 
 /**
  * One status for the Mac menu bar, the iPhone app and the dashboard, derived
@@ -68,6 +69,9 @@ export function threadState(t: Thread, events: ThreadEvent[], running: boolean):
   if (!turn) return null;
   if (!turn.ok || t.status === "error") return { ...base, state: "needs-you", detail: "Stopped before finishing: look at what happened", at: turn.at };
   if (asksSomething(turn.text)) return { ...base, state: "needs-you", detail: clip(turn.text.trim().split(/\n+/).pop() ?? ""), at: turn.at };
+  const gate = lastGate(events);
+  if (gate && !gate.ok)
+    return { ...base, state: "needs-you", detail: clip(`The checks are red: ${gateSummary(gate.output) || "look at what they printed"}`), at: gate.at };
   return { ...base, state: "done", detail: "Ready for your review", at: turn.at };
 }
 

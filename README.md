@@ -173,6 +173,10 @@ done). Adding a repository and the feature pipeline are buttons in the header.
   (`garry/<what>-<id>`), so your own checkout is never touched;
 - you follow the agent live: what it reads, edits and runs, and its answers; you
   reply to steer it, or stop it;
+- a project can have **checks**: one command (types, lint, tests) that Garry
+  runs after every turn of an agent. A red result goes back to the agent to
+  fix, a few times, before anyone is told the work is ready; checks that stay
+  red make the work need you ([details](docs/cli-more.md#pushing-per-project));
 - the diff shows everything it changed; **Commit**, then **Open pull request**
   (CI, the AI review and screenshots take it from there, and when the change
   needs a person to try it, the pull request gets the **needs human QA** label and

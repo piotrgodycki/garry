@@ -118,6 +118,35 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
           In tokens (bytes / 4). A commit with a bigger file is refused with how to split it, so agents can read every file whole. 0 turns it off.
         </span>
       </label>
+      <label className={styles.field}>
+        <span className="fieldLabel">Checks after every turn</span>
+        <input
+          className="input"
+          disabled={readOnly}
+          spellCheck={false}
+          placeholder="Empty: none. For example: pnpm typecheck && pnpm lint && pnpm test"
+          aria-label="checks command"
+          value={draft.gate ?? ""}
+          onChange={(e) => set({ gate: e.target.value })}
+        />
+        <span className={styles.meta}>
+          One command Garry runs in the work's folder when an agent finishes a turn. Red results go back to the agent; green work is ready for your review.
+        </span>
+      </label>
+      <label className={styles.field}>
+        <span className="fieldLabel">Times red checks go back to the agent</span>
+        <input
+          className="input"
+          type="number"
+          min={0}
+          max={5}
+          disabled={readOnly}
+          aria-label="times red checks go back to the agent"
+          value={draft.gateRetries ?? 2}
+          onChange={(e) => set({ gateRetries: Number(e.target.value) })}
+        />
+        <span className={styles.meta}>After that the work waits for you, with what the checks printed. 0 asks you at once.</span>
+      </label>
       <div className={styles.row}>
         {!readOnly && (
           <button className="btn btnPrimary" disabled={!changed || busy} onClick={() => void save()}>
