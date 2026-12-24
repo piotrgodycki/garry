@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Link, Redirect, Stack, useFocusEffect, useRouter } from "expo-router";
 import { GarryError, type Feature, type LiveAsk, type LiveLane, type LiveView } from "garry-client";
+import { confirmWithBiometrics } from "../lib/biometrics";
 import { useConnection } from "../lib/connection";
 import { STAGES, usePalette, type State } from "../lib/theme";
 import { Body, Button, Card, Chip, CrewFace, Label, Loading, Notice, Pill, Stages, Title } from "../lib/ui";
@@ -85,6 +86,16 @@ export default function Home() {
             </Button>
           </View>
         </View>
+
+        {live?.halted ? (
+          <Notice action={<Button onPress={() => void client?.resumeAgents().then(load)}>Resume</Button>}>
+            All agents are stopped. Nothing starts until you resume.
+          </Notice>
+        ) : live?.lanes.some((l) => l.state === "work") ? (
+          <Button kind="ghost" onPress={() => void confirmWithBiometrics("Stop all agents").then((yes) => (yes ? client?.stopAgents().then(load) : undefined))}>
+            Stop all agents
+          </Button>
+        ) : null}
 
         {live && (
           <>

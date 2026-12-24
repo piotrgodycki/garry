@@ -177,6 +177,10 @@ done). Adding a repository and the feature pipeline are buttons in the header.
   runs after every turn of an agent. A red result goes back to the agent to
   fix, a few times, before anyone is told the work is ready; checks that stay
   red make the work need you ([details](docs/cli-more.md#pushing-per-project));
+- agents work within limits each project sets: how long a turn may take (30
+  minutes), how many work at once (3) and, if you want, a budget for the day.
+  **Stop all** in the top bar stops every agent at once and keeps any from
+  starting until you press **Resume**;
 - the diff shows everything it changed; **Commit**, then **Open pull request**
   (CI, the AI review and screenshots take it from there, and when the change
   needs a person to try it, the pull request gets the **needs human QA** label and

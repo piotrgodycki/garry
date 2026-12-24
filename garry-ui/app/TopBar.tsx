@@ -1,8 +1,10 @@
 import Link, { usePathname } from "./lib/router";
-import { useGarryStatus } from "./lib/status";
+import { refreshGarryStatus as refresh, useGarryStatus } from "./lib/status";
 import { pageOf } from "./Nav";
 import ProjectSwitcher from "./projects/ProjectSwitcher";
 import { Icon } from "./icons";
+import { client } from "./lib/client";
+import { confirmAction } from "./lib/desktop";
 
 /** Top bar for wide screens. Each agent count opens Live, where that work is. */
 export default function TopBar() {
@@ -24,6 +26,22 @@ export default function TopBar() {
         <span className="crumbPage">{page?.label ?? "Garry"}</span>
       </div>
       <nav className="gauges" aria-label="Garry at a glance">
+        {status?.halted ? (
+          <>
+            <span className="badge danger">All agents stopped</span>
+            <button className="btn btnGhost btnSm" onClick={() => void client.resumeAgents().then(refresh)}>
+              Resume
+            </button>
+          </>
+        ) : counts?.working ? (
+          <button
+            className="btn btnDanger btnSm"
+            aria-label="stop all agents"
+            onClick={() => void confirmAction("stop all agents").then((yes) => (yes ? client.stopAgents().then(refresh) : undefined))}
+          >
+            Stop all
+          </button>
+        ) : null}
         {gauges.map((g) => (
           <Link key={g.key} href="/live" className={`gauge ${g.tone}${g.value ? " lit" : ""}`} aria-label={`${g.value ?? 0} ${g.label}`}>
             {g.icon}

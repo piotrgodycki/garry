@@ -95,7 +95,7 @@ try {
   await field.fill("/help");
   await field.press("Enter");
   await said.filter({ hasText: "/remember" }).waitFor();
-  expect("/help lists them all", (await said.innerText()).split("\n").length === 7);
+  expect("/help lists them all", (await said.innerText()).split("\n").length === 9);
 
   await field.fill("/memory");
   await field.press("Enter");

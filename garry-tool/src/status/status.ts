@@ -24,6 +24,8 @@ export interface GarryStatus {
   state: GarryState;
   counts: { needsYou: number; working: number; done: number };
   items: StatusItem[];
+  /** a person stopped all agents; nothing starts until they resume */
+  halted: boolean;
 }
 
 const clip = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -48,14 +50,24 @@ function lastTurn(events: ThreadEvent[]): { ended: boolean; ok: boolean; text: s
   return { ended: true, ok: e.ok, text, at: e.at };
 }
 
+/** What Garry or the agent's own process said went wrong in the latest turn, if anything. */
+function whyStopped(events: ThreadEvent[]): string {
+  for (let i = events.length - 1; i >= 0 && events[i].type !== "user"; i--) {
+    const e = events[i];
+    if (e.type === "error") return e.message;
+  }
+  return "";
+}
+
 /** A turn that ends by asking: the last sentence is a question. */
 export function asksSomething(text: string): boolean {
   const last = text.trim().split(/\n+/).filter(Boolean).pop() ?? "";
   return /\?\s*\**\s*$/.test(last);
 }
 
-export function threadState(t: Thread, events: ThreadEvent[], running: boolean): StatusItem | null {
+export function threadState(t: Thread, events: ThreadEvent[], running: boolean, waiting = false): StatusItem | null {
   const base = { threadId: t.id, title: t.title, projectId: t.projectId };
+  if (waiting) return { ...base, state: "working", detail: "Waiting for a free agent", at: t.updatedAt };
   if (running) {
     const tool = [...events].reverse().find((e) => e.type === "tool") as Extract<ThreadEvent, { type: "tool" }> | undefined;
     return { ...base, state: "working", detail: tool ? clip(`${tool.name} ${tool.summary}`) : "Working", at: t.updatedAt };
@@ -67,7 +79,8 @@ export function threadState(t: Thread, events: ThreadEvent[], running: boolean):
     return { ...base, state: "needs-you", detail: "Stopped before finishing: look at what happened", at: t.updatedAt };
   const turn = lastTurn(events);
   if (!turn) return null;
-  if (!turn.ok || t.status === "error") return { ...base, state: "needs-you", detail: "Stopped before finishing: look at what happened", at: turn.at };
+  if (!turn.ok || t.status === "error")
+    return { ...base, state: "needs-you", detail: clip(whyStopped(events) || "Stopped before finishing: look at what happened"), at: turn.at };
   if (asksSomething(turn.text)) return { ...base, state: "needs-you", detail: clip(turn.text.trim().split(/\n+/).pop() ?? ""), at: turn.at };
   const gate = lastGate(events);
   if (gate && !gate.ok)
@@ -80,7 +93,7 @@ export function garryStatus(threads: ThreadManager, threadIds?: Set<string>): Ga
   const items = threads.store
     .threads()
     .filter((t) => !threadIds || threadIds.has(t.id))
-    .map((t) => threadState(t, threads.store.events(t.id), threads.isRunning(t.id)))
+    .map((t) => threadState(t, threads.store.events(t.id), threads.isRunning(t.id), threads.isWaiting(t.id)))
     .filter((i): i is StatusItem => i !== null)
     .sort((a, b) => order[a.state] - order[b.state] || b.at.localeCompare(a.at));
   const counts = {
@@ -89,7 +102,7 @@ export function garryStatus(threads: ThreadManager, threadIds?: Set<string>): Ga
     done: items.filter((i) => i.state === "done").length,
   };
   const state: GarryState = counts.needsYou ? "needs-you" : counts.working ? "working" : counts.done ? "done" : "idle";
-  return { state, counts, items };
+  return { state, counts, items, halted: threads.halted };
 }
 
 /**

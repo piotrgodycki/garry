@@ -196,6 +196,9 @@ request from Garry, and each project decides how:
 | protected branches | `main, master, develop, release/*` | never pushed to, even with a yes |
 | draft PRs | off | open pull requests as drafts |
 | checks | none | one command (for example `pnpm typecheck && pnpm lint && pnpm test`) that Garry runs in the work's folder after every turn of an agent |
+| longest turn | 30 minutes | a turn that takes longer is stopped and the work waits for you; 0 is no limit |
+| agents at once | 3 | how many agents work in this repository at the same time; more work waits for a free agent; 0 is no limit |
+| budget for a day | none | in dollars, counted from what Claude Code reports for each turn (an estimate on a Claude plan); once spent, no new turn starts that day |
 | times red checks go back | 2 | how often a red result is sent back to the agent to fix (0 to 5) before the work waits for you |
 
 Agents cannot run tests or a linter themselves, so the checks are how their work
@@ -208,6 +211,12 @@ and a commit is then refused unless you choose **Commit anyway**. A turn that
 ends with a question is not checked (it waits for your answer), and neither is
 a reviewer's. The command gets `GARRY_BASE` (the commit the work started from)
 and `CI=1`, never Garry's GitHub token, and is stopped after 10 minutes.
+
+**Stop all** in the top bar (or `/stopall`, or the phone's home screen) stops
+every agent, its checks and what waits, in every repository, and keeps anything
+from starting: messages, pairs, chains and Garry's own line all wait. Garry stays
+stopped across a restart until someone presses **Resume** (or `/resume`). A pair
+or chain that was under way when Garry was stopped or restarted waits for you.
 
 Pushes are never forced and push only the thread's own branch. Change the
 settings on the Build page (Push and branch settings, this computer only) or:

@@ -85,7 +85,14 @@ export class GarryQueue {
     return true;
   }
 
+  /** Lets the line move again after all agents were stopped and resumed. */
+  kick(): void {
+    this.pump();
+  }
+
   private pump(): void {
+    // a person stopped all agents: what waits keeps waiting
+    if (this.threads.halted) return;
     if (this.data.items.some((i) => i.status === "running")) return;
     const next = this.data.items.find((i) => i.status === "queued");
     if (!next) return;

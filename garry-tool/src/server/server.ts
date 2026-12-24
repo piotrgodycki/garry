@@ -7,6 +7,7 @@ import { activeGarryProject } from "../project/store.js";
 import { TerminalManager } from "../terminal/terminal.js";
 import { ThreadManager } from "../threads/manager.js";
 import { threadRoutes } from "../threads/routes.js";
+import { agentRoutes } from "./agents-routes.js";
 import { DeviceStore } from "./auth.js";
 import type { RouteCtx, RouteGroup, Services } from "./context.js";
 import { deviceRoutes, pairRoute } from "./device-routes.js";
@@ -40,6 +41,7 @@ export interface ServerConfig {
 const ROUTES: RouteGroup[] = [
   deviceRoutes,
   terminalRoutes,
+  agentRoutes,
   threadRoutes,
   queueRoutes,
   teamRoutes,

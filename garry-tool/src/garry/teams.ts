@@ -73,6 +73,17 @@ export class Teams {
   constructor(private threads: ThreadManager) {
     this.file = join(threads.store.root, "garry-teams.json");
     this.data = existsSync(this.file) ? this.read() : { pairs: [], chains: [] };
+    // work that was under way when Garry stopped did not go on by itself: it waits for a person
+    for (const p of this.data.pairs) {
+      const at = p.status === "writing" ? p.writer : p.status === "reviewing" ? p.reviewer : undefined;
+      if (at && !threads.isRunning(at)) p.status = "needs-you";
+    }
+    for (const c of this.data.chains) {
+      const cut = c.steps.filter((s) => s.status === "running" && !(s.threadId && threads.isRunning(s.threadId)));
+      for (const s of cut) s.status = "needs-you";
+      if (cut.length && c.status === "running") c.status = "needs-you";
+    }
+    if (existsSync(this.file)) this.write();
     // an agent is free again: its pair or chain may go on
     this.off = threads.subscribeAll((threadId, e) => {
       if (e.type === "status" && e.status !== "running") this.ended(threadId);
@@ -195,8 +206,13 @@ export class Teams {
     const { result, said } = outcome(this.threads.store.events(threadId));
     for (const pair of this.data.pairs) {
       if (pair.status === "approved") continue;
-      if (threadId === pair.writer) this.writerEnded(pair, result);
-      else if (threadId === pair.reviewer) this.reviewerEnded(pair, result, said);
+      try {
+        if (threadId === pair.writer) this.writerEnded(pair, result);
+        else if (threadId === pair.reviewer) this.reviewerEnded(pair, result, said);
+      } catch {
+        // the next turn could not start (all agents stopped, the budget spent): the pair waits for you
+        pair.status = "needs-you";
+      }
     }
     for (const chain of this.data.chains) {
       const step = chain.steps.find((s) => s.threadId === threadId);
