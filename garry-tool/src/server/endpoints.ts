@@ -11,7 +11,7 @@ export const ENDPOINTS = [
   "GET /api/registry/files?path=, GET /api/registry/file?path=, POST /api/registry/file {path, content, sha?} (this machine only)",
   "GET /api/threads?project=, POST /api/threads {projectId, prompt, title?}",
   "GET /api/threads/:id, GET /api/threads/:id/events (SSE), GET /api/threads/:id/diff",
-  "POST /api/threads/:id/messages {text}, /stop, /commit {message}, /pr {title?, body?}",
+  "POST /api/threads/:id/messages {text}, /stop, /commit {message}, /pr {title?, body?}, /approval {approve, note?} (a yes or a no to what the agent asked approval for)",
   "GET /api/agents, POST /api/agents/stop (stops every agent and keeps any from starting), POST /api/agents/resume",
   "DELETE /api/threads/:id (this machine only: removes the worktree and branch)",
   "GET /api/threads/:id/files?path=, GET /api/threads/:id/file?path=, POST /api/threads/:id/file {path, content, sha?} (this machine only)",

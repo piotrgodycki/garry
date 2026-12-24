@@ -34,6 +34,13 @@ function EventRow({ e }: { e: ThreadEvent }) {
           {e.costUsd ? ` · $${e.costUsd.toFixed(3)}` : ""}
         </div>
       );
+    case "approval":
+      return (
+        <div className={`${styles.ev} ${styles.evEnd}`}>
+          {e.approved ? "You approved" : "You declined"}: {e.request}
+          {e.note ? ` (${e.note})` : ""}
+        </div>
+      );
     case "gate":
       return e.ok ? (
         <div className={`${styles.ev} ${styles.evEnd}`}>Checks passed · {e.seconds} s</div>

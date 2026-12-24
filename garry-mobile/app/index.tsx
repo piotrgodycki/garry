@@ -176,6 +176,60 @@ function Ask({ ask, onDone }: { ask: LiveAsk; onDone: () => Promise<void> }) {
       setBusy(false);
     }
   };
+  const decide = async (approve: boolean) => {
+    if (!client) return;
+    if (approve && !(await confirmWithBiometrics(`Approve: ${ask.text}`))) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await client.decideApproval(ask.threadId, approve, text.trim() || undefined);
+      setText("");
+      await onDone();
+    } catch (e) {
+      setError(String((e as Error).message ?? e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (ask.kind === "approval")
+    return (
+      <Card tone="wait">
+        <View style={s.who}>
+          <CrewFace state="wait" />
+          <View style={{ flex: 1 }}>
+            <Body style={{ fontWeight: "600" }}>{ask.title}</Body>
+            <Body muted style={s.small}>
+              Wants your yes · {ago(ask.at)}
+            </Body>
+          </View>
+        </View>
+        <View style={[s.msg, { backgroundColor: p.surface2, borderColor: p.line }]}>
+          <Body>{ask.text}</Body>
+        </View>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          editable={!busy}
+          placeholder="A note for the agent (optional)"
+          placeholderTextColor={p.muted}
+          accessibilityLabel={`note for ${ask.title}`}
+          style={[s.input, { color: p.text, borderColor: p.lineStrong, backgroundColor: p.surface }]}
+        />
+        <View style={s.actions}>
+          <View style={{ flex: 1 }}>
+            <Button disabled={busy} onPress={() => void decide(true)}>
+              Approve
+            </Button>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button kind="ghost" disabled={busy} onPress={() => void decide(false)}>
+              Decline
+            </Button>
+          </View>
+        </View>
+        {error ? <Body style={{ color: p.fail }}>{error}</Body> : null}
+      </Card>
+    );
   return (
     <Card tone={question ? "wait" : "fail"}>
       <View style={s.who}>

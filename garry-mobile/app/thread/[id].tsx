@@ -107,6 +107,12 @@ export default function ThreadScreen() {
                 {e.preview}
               </Text>
             );
+          if (e.type === "approval")
+            return (
+              <Label key={i}>
+                {e.approved ? "You approved" : "You declined"}: {e.request}
+              </Label>
+            );
           if (e.type === "gate")
             return e.ok ? (
               <Label key={i}>Checks passed</Label>

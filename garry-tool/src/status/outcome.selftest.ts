@@ -133,7 +133,7 @@ const we = events(want.id);
 const record = we.find((e) => e.type === "approval");
 expect(
   "the yes is on the record with the action it was for",
-  record?.type === "approval" && record.approved && record.action === "drop the legacy orders table",
+  record?.type === "approval" && record.approved && record.request === "drop the legacy orders table",
 );
 expect(
   "the agent is told to go ahead, in the same session",

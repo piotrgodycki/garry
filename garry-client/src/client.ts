@@ -92,6 +92,9 @@ export class GarryClient extends RegistryClient {
   sendMessage = (id: string, text: string) => this.post<{ ok: true }>(`/api/threads/${id}/messages`, { text });
   stopThread = (id: string) => this.post<{ stopped: boolean }>(`/api/threads/${id}/stop`, {});
   threadDiff = (id: string) => this.request<ThreadDiff>(`/api/threads/${id}/diff`);
+  /** A yes or a no to the action an agent asked approval for; 409 when it asked for none. */
+  decideApproval = (id: string, approve: boolean, note?: string) =>
+    this.post<{ ok: boolean }>(`/api/threads/${id}/approval`, { approve, ...(note ? { note } : {}) });
   /** Red checks refuse the commit with 412; ignoreChecks makes it anyway, on a person's word. */
   commitThread = (id: string, message: string, ignoreChecks = false) =>
     this.post<Thread>(`/api/threads/${id}/commit`, { message, ...(ignoreChecks ? { ignoreChecks } : {}) });

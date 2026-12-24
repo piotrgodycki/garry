@@ -212,6 +212,17 @@ ends with a question is not checked (it waits for your answer), and neither is
 a reviewer's. The command gets `GARRY_BASE` (the commit the work started from)
 and `CI=1`, never Garry's GitHub token, and is stopped after 10 minutes.
 
+An agent ends every turn by saying how it ended, on its last line: `GARRY: done`,
+`GARRY: ask <question>` or `GARRY: approve <action>`. A question or a request
+for your yes makes the work need you, wherever in the answer it came up, and a
+pair or a chain waits on it; a turn marked done is ready even if it ends with a
+question mark. Without the line Garry falls back to reading the last sentence.
+Agents ask for your yes before deleting data or files they did not create,
+adding or upgrading a dependency, changing a contract, a public API or a
+database schema, or anything that cannot be undone. Live and the phone show
+such a request with **Approve** and **Decline** (and an optional note); your
+answer is recorded in the work's log and the agent goes on from there.
+
 **Stop all** in the top bar (or `/stopall`, or the phone's home screen) stops
 every agent, its checks and what waits, in every repository, and keeps anything
 from starting: messages, pairs, chains and Garry's own line all wait. Garry stays

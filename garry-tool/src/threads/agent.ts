@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createInterface } from "node:readline";
 import type { ThreadEvent } from "./store.js";
 import { now } from "./store.js";
+import { OUTCOME_RULES } from "../status/outcome.js";
 
 /**
  * Runs one turn of Claude Code (the claude command, signed in with the user's
@@ -26,10 +27,11 @@ export interface TurnOptions {
 /** The tools an agent may use without asking: read, edit, and read-only git. */
 export const DEFAULT_ALLOWED_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(ls:*)"];
 
-const SYSTEM = [
+export const SYSTEM = [
   "You are working for Garry in a git worktree made for this task; stay inside it.",
   "Do not commit, push, or open pull requests: the person reviews your changes in Garry and commits them there.",
   "Keep changes small and focused on the request. End each turn with a short summary of what you changed.",
+  OUTCOME_RULES,
 ].join(" ");
 
 export interface RunningTurn {

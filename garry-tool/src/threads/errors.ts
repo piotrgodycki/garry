@@ -8,6 +8,11 @@ export class GateError extends Error {
   readonly status = 412;
 }
 
+/** A yes or a no for work that asked for none. */
+export class ApprovalError extends Error {
+  readonly status = 409;
+}
+
 /** Work refused because the project spent its budget for the day. */
 export class BudgetError extends Error {
   readonly status = 402;

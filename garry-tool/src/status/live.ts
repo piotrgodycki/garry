@@ -2,6 +2,7 @@ import { gateSummary } from "../threads/gate.js";
 import type { ThreadManager } from "../threads/manager.js";
 import type { Thread, ThreadEvent } from "../threads/store.js";
 import { asksSomething } from "./status.js";
+import { turnOutcome } from "./outcome.js";
 
 /**
  * Every agent as a lane on a timeline, built from the threads' event logs. A
@@ -34,6 +35,8 @@ export interface LiveLane {
   doing: string | null;
   /** a reviewer of another agent's work, or a step of a chain; none for work you started */
   role?: "reviewer" | "step";
+  /** the action it waits for a person's yes on */
+  approval?: string;
   startedAt: string;
   updatedAt: string;
 }
@@ -42,8 +45,8 @@ export interface LiveAsk {
   threadId: string;
   title: string;
   project: string;
-  kind: "question" | "stopped";
-  /** the agent's own words: the end of its last message, or what went wrong */
+  kind: "question" | "approval" | "stopped";
+  /** the agent's own words: its question, the action it wants a yes for, or what went wrong */
   text: string;
   at: string;
 }
@@ -74,11 +77,13 @@ export function laneOf(t: Thread, project: string, events: ThreadEvent[], runnin
   let said = "";
   let failure = "";
   let shipped = false;
+  let approval: string | undefined;
   for (const e of events) {
     if (e.type === "user") {
       close(e.at);
       segments.push({ state: "work", from: e.at, to: null, label: clip(firstLine(e.text), 120) });
       said = "";
+      approval = undefined;
       failure = "";
       doing = null;
       shipped = false;
@@ -97,8 +102,11 @@ export function laneOf(t: Thread, project: string, events: ThreadEvent[], runnin
       close(e.at);
       doing = null;
       if (!e.ok) segments.push({ state: "fail", from: e.at, to: null, label: clip(firstLine(failure) || "Stopped before finishing", 300) });
-      else if (asksSomething(said)) segments.push({ state: "wait", from: e.at, to: null, label: clip(said.trim().split(/\n+/).pop() ?? "", 400) });
-      else segments.push({ state: "done", from: e.at, to: null, label: "Ready for your review" });
+      else if (asksSomething(said)) {
+        const o = turnOutcome(said);
+        if (o.kind === "approve") approval = o.detail;
+        segments.push({ state: "wait", from: e.at, to: null, label: clip(o.kind === "none" ? (said.trim().split(/\n+/).pop() ?? "") : o.detail, 400) });
+      } else segments.push({ state: "done", from: e.at, to: null, label: "Ready for your review" });
     } else if (e.type === "gate") {
       // the project's checks have the last word on a turn that looked fine
       close(e.at);
@@ -139,6 +147,7 @@ export function laneOf(t: Thread, project: string, events: ThreadEvent[], runnin
     tools,
     doing: waiting ? "Waiting for a free agent" : running ? doing : null,
     role: t.role,
+    ...(approval && now?.state === "wait" ? { approval } : {}),
     startedAt: t.createdAt,
     updatedAt: t.updatedAt,
   };
@@ -172,7 +181,7 @@ export function liveView(threads: ThreadManager, threadIds: Set<string>, since: 
         threadId: l.threadId,
         title: l.title,
         project: l.project,
-        kind: l.state === "wait" ? "question" : "stopped",
+        kind: l.approval ? "approval" : l.state === "wait" ? "question" : "stopped",
         text: s.label,
         at: s.from,
       } satisfies LiveAsk;

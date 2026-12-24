@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { oversizedStaged, sizeMessage } from "../hooks/filesize.js";
 import { runTurn, type RunningTurn, type TurnOptions } from "./agent.js";
-import { FileSizeError, GateError, HaltedError } from "./errors.js";
+import { ApprovalError, FileSizeError, GateError, HaltedError } from "./errors.js";
 import { isHalted, overBudget, setHalted } from "./limits.js";
 import { ThreadEvents } from "./events.js";
 import { gateFix, redGate, redInARow, runGate, type GateRunner, type RunningGate } from "./gate.js";
@@ -9,8 +9,9 @@ import { addWorktree, commitAll, diff, git, removeWorktree, type Diff } from "./
 import { Publisher, type OpenPrRequest, type PushPreview } from "./publish.js";
 import { now, ThreadStore, type Thread, type ThreadEvent } from "./store.js";
 import { asksSomething } from "../status/status.js";
+import { turnOutcome } from "../status/outcome.js";
 
-export { BudgetError, FileSizeError, GateError, HaltedError, PushError } from "./errors.js";
+export { ApprovalError, BudgetError, FileSizeError, GateError, HaltedError, PushError } from "./errors.js";
 export type { PushPreview } from "./publish.js";
 
 /** What an agent in a repository is given on top of Garry's own rules (its layers). */
@@ -164,6 +165,23 @@ export class ThreadManager {
       if (ok && this.check(latest)) return;
       this.setStatus(latest, ok ? "idle" : "error");
     });
+  }
+
+  /** A person's yes or no to the action an agent asked approval for: recorded, then the agent is told. */
+  decide(threadId: string, approved: boolean, note = ""): void {
+    const t = this.mustIdle(threadId);
+    const asked = turnOutcome(lastText(this.store.events(t.id)));
+    if (asked.kind !== "approve") throw new ApprovalError("this work is not waiting for a yes");
+    const refused = this.refusal(t.projectId);
+    if (refused) throw refused;
+    const why = note.trim().slice(0, 500);
+    this.events.emit(t.id, { type: "approval", request: asked.detail, approved, ...(why ? { note: why } : {}), at: now() });
+    this.send(
+      t.id,
+      approved
+        ? `Approved: go ahead with ${asked.detail}.${why ? ` ${why}` : ""}`
+        : `Declined: do not ${asked.detail}.${why ? ` ${why}` : ""} Go on without it, or say what you need instead.`,
+    );
   }
 
   stop(threadId: string): boolean {
