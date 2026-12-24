@@ -103,6 +103,7 @@ jobs:
           pnpm -C garry-tool test:delegate
           pnpm -C garry-tool test:gate
           pnpm -C garry-tool test:limits
+          pnpm -C garry-tool test:outcome
       - name: Skill security audit
         run: |
           pnpm -C garry-tool test:audit

@@ -67,6 +67,7 @@
     "test:create-repo": "tsx src/github/create-repo.selftest.ts",
     "test:project": "tsx src/project/project.selftest.ts",
     "test:status": "tsx src/status/status.selftest.ts",
+    "test:outcome": "tsx src/status/outcome.selftest.ts",
     "test:live": "tsx src/status/live.selftest.ts",
     "test:queue": "tsx src/garry/queue.selftest.ts",
     "test:teams": "tsx src/garry/teams.selftest.ts",
