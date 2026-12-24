@@ -106,6 +106,7 @@ jobs:
           pnpm -C garry-tool test:isolation
           pnpm -C garry-tool test:autonomy
           pnpm -C garry-tool test:run
+          pnpm -C garry-tool test:pins
           pnpm -C garry-tool test:outcome
       - name: Skill security audit
         run: |
