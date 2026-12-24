@@ -3,6 +3,7 @@ import { oversizedStaged, sizeMessage } from "../hooks/filesize.js";
 import { runTurn, type RunningTurn, type TurnOptions } from "./agent.js";
 import { ApprovalError, FileSizeError, GateError, HaltedError } from "./errors.js";
 import { isHalted, overBudget, setHalted } from "./limits.js";
+import type { ProjectSettings } from "./settings.js";
 import { ThreadEvents } from "./events.js";
 import { gateFix, redGate, redInARow, runGate, type GateRunner, type RunningGate } from "./gate.js";
 import { addWorktree, commitAll, diff, git, removeWorktree, type Diff } from "./git.js";
@@ -292,8 +293,9 @@ export class ThreadManager {
   private check(t: Thread): boolean {
     let command = "";
     let retries = 0;
+    let sandbox: ProjectSettings["gateSandbox"] = "off";
     try {
-      ({ gate: command, gateRetries: retries } = this.store.settings(t.projectId));
+      ({ gate: command, gateRetries: retries, gateSandbox: sandbox } = this.store.settings(t.projectId));
       // a reviewer changes nothing, a question waits for its answer, and untouched work has nothing to check
       if (!command || t.role === "reviewer" || asksSomething(lastText(this.store.events(t.id)))) return false;
       if (!git(t.worktree, ["status", "--porcelain"]).trim() && git(t.worktree, ["rev-parse", "HEAD"]).trim() === t.baseSha) return false;
@@ -301,7 +303,7 @@ export class ThreadManager {
       return false;
     }
     this.store.save(t);
-    const gate = this.gate({ cwd: t.worktree, command, baseSha: t.baseSha });
+    const gate = this.gate({ cwd: t.worktree, command, baseSha: t.baseSha, sandbox });
     this.checking.set(t.id, gate);
     void gate.done.then((r) => {
       this.checking.delete(t.id);

@@ -112,7 +112,7 @@ export class LiveDelegate implements Delegate {
       if (!command) return { outcome: "done", said: turn.said };
 
       log(`    checks: ${command}`);
-      this.checks = (this.opts.gate ?? runGate)({ cwd, command, baseSha });
+      this.checks = (this.opts.gate ?? runGate)({ cwd, command, baseSha, sandbox: settings?.gateSandbox });
       const checked = await this.checks.done;
       this.checks = null;
       if (checked.ok) return { outcome: "done", said: turn.said };

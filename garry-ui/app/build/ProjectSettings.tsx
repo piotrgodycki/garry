@@ -149,6 +149,21 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
         <span className={styles.meta}>After that the work waits for you, with what the checks printed. 0 asks you at once.</span>
       </label>
       <label className={styles.field}>
+        <span className="fieldLabel">What the checks are kept from</span>
+        <select
+          className="input"
+          disabled={readOnly}
+          aria-label="what the checks are kept from"
+          value={draft.gateSandbox ?? "off"}
+          onChange={(e) => set({ gateSandbox: e.target.value as ProjectSettings["gateSandbox"] })}
+        >
+          <option value="off">Garry's and GitHub's tokens only</option>
+          <option value="secrets">Every secret in the environment</option>
+          <option value="network">Secrets and the network</option>
+        </select>
+        <span className={styles.meta}>The checks run code an agent has just changed. Without the network they must not need to download anything.</span>
+      </label>
+      <label className={styles.field}>
         <span className="fieldLabel">Longest turn, in minutes</span>
         <input
           className="input"

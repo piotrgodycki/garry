@@ -551,6 +551,8 @@ export interface ProjectSettings {
   billing: "any" | "plan";
   /** a turn is stopped once Claude Code estimates it has cost this many dollars; 0 is no stop */
   turnBudgetUsd: number;
+  /** what the checks are kept from: Garry's own tokens only, every secret in the environment, or secrets and the network */
+  gateSandbox: "off" | "secrets" | "network";
   /** how hard the model thinks; empty leaves it to the model */
   effort: "" | "low" | "medium" | "high";
 }
