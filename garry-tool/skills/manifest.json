@@ -175,6 +175,34 @@
       "outputs": ["pr-screenshots-comment"]
     },
     {
+      "name": "straitjacket",
+      "stage": "review",
+      "path": "skills/pinned/straitjacket",
+      "summary": "Classifies the change by technical area before a review and keeps the review within it.",
+      "inputs": ["pr-diff"],
+      "outputs": ["review-report"],
+      "pin": {
+        "repo": "piotrgodycki/skills",
+        "commit": "ea2813ca2d8393007f2bf1aaf94c96fd20d599ae",
+        "path": "skills/quality/straitjacket",
+        "sha256": "b20fac4803a46a4a288fbb4477ce28036f0191612fe202ca741df9d4838f1810"
+      }
+    },
+    {
+      "name": "review-evidence",
+      "stage": "review",
+      "path": "skills/pinned/review-evidence",
+      "summary": "Rules of evidence for review findings: no reproduction means no bug, and how each finding is reported.",
+      "inputs": ["pr-diff"],
+      "outputs": ["review-report"],
+      "pin": {
+        "repo": "piotrgodycki/skills",
+        "commit": "ea2813ca2d8393007f2bf1aaf94c96fd20d599ae",
+        "path": "skills/quality/review-evidence",
+        "sha256": "6f14443ff507c026752e1ccae72f257f48efe8c713dc2ed8372100a6b6a8a3eb"
+      }
+    },
+    {
       "name": "test-unit",
       "stage": "test",
       "path": "skills/test/test-unit",

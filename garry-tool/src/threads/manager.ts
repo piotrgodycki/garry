@@ -48,6 +48,8 @@ const slug = (s: string) =>
  */
 export class ThreadManager {
   context: AgentContext | null = null;
+  /** skills a thread's agent gets for its role (a reviewer: the review skills), on top of what the layers give */
+  roleSkills: ((t: Thread) => { prompt: string; dirs: string[] } | null) | null = null;
   /** the model a thread's agent runs on, by its role; nothing leaves the choice to Claude Code */
   model: ((t: Thread) => string | undefined) | null = null;
 
@@ -140,7 +142,7 @@ export class ThreadManager {
   }
 
   private start(t: Thread, text: string): void {
-    const ctx = this.contextFor(t.projectId);
+    const ctx = this.withRoleSkills(t, this.contextFor(t.projectId));
     const turn = this.runner(
       { cwd: t.worktree, prompt: text, sessionId: t.sessionId, context: ctx?.prompt, addDirs: ctx?.dirs, role: t.role, model: this.modelFor(t) },
       (e) => this.events.emit(t.id, e),
@@ -357,6 +359,17 @@ export class ThreadManager {
     } catch {
       return null;
     }
+  }
+
+  private withRoleSkills(t: Thread, ctx: { prompt: string; dirs: string[] } | null) {
+    let extra: { prompt: string; dirs: string[] } | null = null;
+    try {
+      extra = this.roleSkills?.(t) ?? null;
+    } catch {
+      // a broken skills folder never keeps an agent from working
+    }
+    if (!extra) return ctx;
+    return { prompt: [ctx?.prompt, extra.prompt].filter(Boolean).join("\n\n"), dirs: [...new Set([...(ctx?.dirs ?? []), ...extra.dirs])] };
   }
 
   private modelFor(t: Thread): string | undefined {

@@ -1,3 +1,4 @@
+import { checkPins } from "../pins.js";
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve, relative, isAbsolute } from "node:path";
 import { parse as parseYaml } from "yaml";
@@ -27,6 +28,8 @@ export function validateSkills(root: string): ValidationIssue[] {
   const manifestPath = join(root, "manifest.json");
   if (!existsSync(manifestPath)) {
     err("manifest.json", "manifest.json is missing");
+    // a pinned copy that was edited, or updated without moving its pin
+    for (const p of checkPins(root)) err(`skill:${p.name}`, p.problem);
     return issues;
   }
 
