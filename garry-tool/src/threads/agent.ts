@@ -17,6 +17,11 @@ export interface TurnOptions {
   /** a reviewer reads and reports; it is given no way to edit */
   role?: "reviewer" | "step";
   model?: string;
+  /** the Claude plan only: no API key or token reaches Claude Code, which would bill the API with it */
+  planOnly?: boolean;
+  /** stop the turn once Claude Code estimates it has cost this many dollars */
+  maxBudgetUsd?: number;
+  effort?: string;
   /** what the layers give this agent (stacks, architecture, skills, notes), after Garry's own rules */
   context?: string;
   /** folders the agent may read outside the worktree: the skills it was given */
@@ -48,10 +53,18 @@ export function toolsFor(role: TurnOptions["role"], addDirs: string[] = []): { m
 const KEEP = /^(ANTHROPIC_|CLAUDE_|AWS_BEARER_TOKEN_BEDROCK$)/;
 const SECRET = /(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CREDENTIALS?)$|^(GH|GITHUB|GARRY|NPM|AWS)_.*(TOKEN|KEY)/i;
 
+// what makes Claude Code bill an API account or another provider instead of the plan
+const API_BILLED = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"];
+
+/** The plan's own limit ended the turn: Claude Code says so in its result. */
+const LIMIT = /\b(session|weekly|usage|rate) limit\b/i;
+
 /** The environment an agent runs in: the person's own, without tokens, keys and passwords. */
-export function agentEnv(from: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+export function agentEnv(from: NodeJS.ProcessEnv = process.env, planOnly = false): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const [k, v] of Object.entries(from)) if (KEEP.test(k) || !SECRET.test(k)) env[k] = v;
+  // Claude Code prefers an API key to the plan it is signed in with, and says nothing about it
+  if (planOnly) for (const k of API_BILLED) delete env[k];
   return env;
 }
 
@@ -80,10 +93,14 @@ function resultText(content: unknown): string {
   return "";
 }
 
-export function toEvents(line: Record<string, unknown>): { events: ThreadEvent[]; sessionId?: string; result?: { ok: boolean } } {
+export function toEvents(line: Record<string, unknown>): { events: ThreadEvent[]; sessionId?: string; result?: { ok: boolean }; billed?: "plan" | "api" } {
   const at = now();
   const type = line.type;
-  if (type === "system" && line.subtype === "init") return { events: [], sessionId: String(line.session_id ?? "") || undefined };
+  if (type === "system" && line.subtype === "init") {
+    const key = line.apiKeySource;
+    const billed = typeof key === "string" ? (key === "none" ? "plan" : "api") : undefined;
+    return { events: [], sessionId: String(line.session_id ?? "") || undefined, billed };
+  }
   if (type === "assistant") {
     const content = ((line.message as { content?: unknown[] })?.content ?? []) as Record<string, unknown>[];
     const events: ThreadEvent[] = [];
@@ -111,7 +128,17 @@ export function toEvents(line: Record<string, unknown>): { events: ThreadEvent[]
   if (type === "result") {
     const ok = line.subtype === "success" && line.is_error !== true;
     const cost = typeof line.total_cost_usd === "number" ? line.total_cost_usd : undefined;
-    return { events: [{ type: "turn_end", ok, costUsd: cost, at }], result: { ok } };
+    const said = typeof line.result === "string" ? line.result : "";
+    const limit = !ok && (line.api_error_status === 429 || LIMIT.test(said));
+    const events: ThreadEvent[] = [];
+    if (limit)
+      events.push({
+        type: "error",
+        message: `The Claude plan's usage limit was reached${said ? `: ${clip(said, 200)}` : ""}. The work is as the agent left it: send it a message to go on once the limit has reset.`,
+        at,
+      });
+    events.push({ type: "turn_end", ok, costUsd: cost, ...(limit ? { limit: true } : {}), at });
+    return { events, result: { ok } };
   }
   return { events: [] };
 }
@@ -146,9 +173,12 @@ export function runTurn(opts: TurnOptions, onEvent: (e: ThreadEvent) => void): R
   if (opts.addDirs?.length) args.push("--add-dir", ...opts.addDirs);
   if (opts.sessionId) args.push("--resume", opts.sessionId);
   if (opts.model) args.push("--model", opts.model);
+  if (opts.maxBudgetUsd) args.push("--max-budget-usd", String(opts.maxBudgetUsd));
+  if (opts.effort) args.push("--effort", opts.effort);
 
-  const child = spawn(bin, args, { cwd: opts.cwd, stdio: ["ignore", "pipe", "pipe"], env: agentEnv() });
+  const child = spawn(bin, args, { cwd: opts.cwd, stdio: ["ignore", "pipe", "pipe"], env: agentEnv(process.env, opts.planOnly) });
   let sessionId = opts.sessionId;
+  let billed: "plan" | "api" | undefined;
   let ok = false;
   let sawResult = false;
   let stderr = "";
@@ -165,11 +195,14 @@ export function runTurn(opts: TurnOptions, onEvent: (e: ThreadEvent) => void): R
       }
       const r = toEvents(line);
       if (r.sessionId) sessionId = r.sessionId;
+      if (r.billed) billed = r.billed;
       if (r.result) {
         ok = r.result.ok;
         sawResult = true;
       }
-      for (const e of r.events) onEvent(relative(e, opts.cwd));
+      // the end of a turn carries what it ran on and who paid, for the view of what was used
+      for (const e of r.events)
+        onEvent(relative(e.type === "turn_end" ? { ...e, ...(opts.model ? { model: opts.model } : {}), ...(billed ? { billed } : {}) } : e, opts.cwd));
     });
     child.on("error", (e) => {
       const missing = (e as NodeJS.ErrnoException).code === "ENOENT";

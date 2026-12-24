@@ -15,6 +15,7 @@ import type {
   GithubStatus,
   Project,
   ProjectSettings,
+  Usage,
   PushPreview,
   GarryCommand,
   MemoryEntry,
@@ -39,6 +40,8 @@ export class GarryClient extends RegistryClient {
 
   status = () => this.request<GarryStatus>("/api/status");
   /** Stops every agent and keeps any from starting until resumeAgents. */
+  /** What the agents used in the last days, for every repository or one. */
+  usage = (days = 7, projectId?: string) => this.request<Usage>(`/api/usage?days=${days}${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}`);
   stopAgents = () => this.post<{ stopped: number; halted: boolean }>("/api/agents/stop", {});
   resumeAgents = () => this.post<{ halted: boolean }>("/api/agents/resume", {});
   /** An Expo push token from a paired phone; null stops notifications. */

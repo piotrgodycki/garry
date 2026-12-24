@@ -3,6 +3,7 @@ import { GarryError, type ProjectSettings } from "garry-client";
 import { client } from "../lib/client";
 import styles from "./build.module.css";
 import GithubHome from "./GithubHome";
+import Usage from "./Usage";
 
 const MODES: { id: ProjectSettings["push"]; label: string; hint: string }[] = [
   { id: "ask", label: "Ask first", hint: "Garry shows the branch, the remote and the commits and waits for your yes." },
@@ -192,6 +193,54 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
           budget.
         </span>
       </label>
+      <label className={styles.field}>
+        <span className="fieldLabel">Who pays for the agents</span>
+        <select
+          className="input"
+          disabled={readOnly}
+          aria-label="who pays for the agents"
+          value={draft.billing ?? "any"}
+          onChange={(e) => set({ billing: e.target.value as ProjectSettings["billing"] })}
+        >
+          <option value="any">Whatever Claude Code finds</option>
+          <option value="plan">The Claude plan only</option>
+        </select>
+        <span className={styles.meta}>
+          Claude Code uses an API key from the environment before the plan it is signed in with, and bills the API for it. Plan only keeps such keys away from
+          the agents.
+        </span>
+      </label>
+      <label className={styles.field}>
+        <span className="fieldLabel">Most a turn may cost, in dollars</span>
+        <input
+          className="input"
+          type="number"
+          min={0}
+          step={0.5}
+          disabled={readOnly}
+          aria-label="most a turn may cost in dollars"
+          value={draft.turnBudgetUsd ?? 0}
+          onChange={(e) => set({ turnBudgetUsd: Number(e.target.value) })}
+        />
+        <span className={styles.meta}>Claude Code stops a turn that goes over, by its own estimate. 0 is no stop.</span>
+      </label>
+      <label className={styles.field}>
+        <span className="fieldLabel">How hard the model thinks</span>
+        <select
+          className="input"
+          disabled={readOnly}
+          aria-label="how hard the model thinks"
+          value={draft.effort ?? ""}
+          onChange={(e) => set({ effort: e.target.value as ProjectSettings["effort"] })}
+        >
+          <option value="">Left to the model</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+        <span className={styles.meta}>Less effort uses less of the plan's limit on every turn.</span>
+      </label>
+      <Usage projectId={projectId} />
       <label className={styles.field}>
         <span>What Garry does by itself</span>
         <select

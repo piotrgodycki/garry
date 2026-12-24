@@ -130,8 +130,8 @@ expect("a turn stopped by the plan's limit says so", end?.ok === false && end.li
 const state = threadState(store.get(c.id)!, store.events(c.id), false);
 expect(
   "the work waits for the limit, with the agent's own words about the reset",
-  state.state === "needs-you" && /limit/i.test(state.detail) && /3:00pm/.test(state.detail),
-  state.detail,
+  state?.state === "needs-you" && /limit/i.test(state.detail) && /3:00pm/.test(state.detail),
+  state?.detail,
 );
 
 // --- what was used ---

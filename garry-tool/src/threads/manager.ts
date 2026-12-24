@@ -144,7 +144,16 @@ export class ThreadManager {
   private start(t: Thread, text: string): void {
     const ctx = this.withRoleSkills(t, this.contextFor(t.projectId));
     const turn = this.runner(
-      { cwd: t.worktree, prompt: text, sessionId: t.sessionId, context: ctx?.prompt, addDirs: ctx?.dirs, role: t.role, model: this.modelFor(t) },
+      {
+        cwd: t.worktree,
+        prompt: text,
+        sessionId: t.sessionId,
+        context: ctx?.prompt,
+        addDirs: ctx?.dirs,
+        role: t.role,
+        model: this.modelFor(t),
+        ...this.costOptions(t.projectId),
+      },
       (e) => this.events.emit(t.id, e),
     );
     this.running.set(t.id, turn);
@@ -370,6 +379,13 @@ export class ThreadManager {
     }
     if (!extra) return ctx;
     return { prompt: [ctx?.prompt, extra.prompt].filter(Boolean).join("\n\n"), dirs: [...new Set([...(ctx?.dirs ?? []), ...extra.dirs])] };
+  }
+
+  /** What the project's settings say about who pays for a turn and when it stops. */
+  private costOptions(projectId: string): Pick<TurnOptions, "planOnly" | "maxBudgetUsd" | "effort"> {
+    const s = this.settingsOr(projectId);
+    if (!s) return {};
+    return { planOnly: s.billing === "plan", maxBudgetUsd: s.turnBudgetUsd || undefined, effort: s.effort || undefined };
   }
 
   private modelFor(t: Thread): string | undefined {

@@ -48,7 +48,18 @@ export type ThreadEvent =
   | { type: "text"; text: string; at: string }
   | { type: "tool"; id: string; name: string; summary: string; at: string }
   | { type: "tool_result"; id: string; ok: boolean; preview: string; at: string }
-  | { type: "turn_end"; ok: boolean; costUsd?: number; at: string }
+  | {
+      type: "turn_end";
+      ok: boolean;
+      costUsd?: number;
+      /** the model the turn was started with, when Garry chose one */
+      model?: string;
+      /** who paid: the Claude plan, or an API key */
+      billed?: "plan" | "api";
+      /** the turn was stopped by the plan's usage limit, not by the work */
+      limit?: boolean;
+      at: string;
+    }
   | { type: "status"; status: ThreadStatus; at: string }
   | { type: "approval"; request: string; approved: boolean; note?: string; at: string }
   | { type: "auto"; step: "commit" | "pr"; done: boolean; reason: string; at: string }

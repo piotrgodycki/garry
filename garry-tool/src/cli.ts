@@ -16,6 +16,7 @@ import { runQa } from "./commands/qa.js";
 import { runRouting } from "./commands/routing.js";
 import { runArchitecture } from "./commands/architecture.js";
 import { runGithub } from "./commands/github.js";
+import { runUsage } from "./commands/usage.js";
 import { runHooks } from "./commands/hooks.js";
 import { loadEnv } from "./github/env.js";
 
@@ -36,6 +37,7 @@ Commands:
   serve      start the HTTP server (REST plus SSE) over the supervisor
   pair       pair a phone or another computer with a running server (QR code)
   devices    list or revoke paired devices
+  usage      what the agents used: turns and estimated cost by day, repository, model and role
   project    Garry projects: list, new, use, export, import (one .garry.json file)
   repos      the repositories of the active project (list, add <path>, import <owner/name>)
   github     connect Garry to GitHub (status, login, logout, repos)
@@ -92,6 +94,9 @@ async function main(): Promise<void> {
     case "repos":
     case "projects":
       runProjects(rest);
+      break;
+    case "usage":
+      runUsage(rest);
       break;
     case "skills":
       await runSkills(rest);

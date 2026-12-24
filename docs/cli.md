@@ -57,6 +57,7 @@ this repository (`pnpm ui`). `garry shots` needs Playwright as well
 | `garry scaffold [name]` | create a new microfrontend and register it |
 | `garry adopt <repo>` | derive a registry entry from an existing repo |
 | `garry sync` | put a service's contracts and generated types into `.garry/` |
+| `garry usage [--days 7] [--json]` | what the agents used: turns and the cost Claude Code estimated, by day, repository, model, role and who paid |
 | `garry skills <sub>` | list skills, install or remove local ones |
 | `garry serve` | start the HTTP server the dashboard talks to |
 | `garry pair` | pair a phone or another computer (QR code) |
