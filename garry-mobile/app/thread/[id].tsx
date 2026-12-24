@@ -107,6 +107,7 @@ export default function ThreadScreen() {
                 {e.preview}
               </Text>
             );
+          if (e.type === "auto") return <Label key={i}>{e.reason}</Label>;
           if (e.type === "approval")
             return (
               <Label key={i}>

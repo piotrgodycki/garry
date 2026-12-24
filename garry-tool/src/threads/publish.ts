@@ -32,6 +32,8 @@ export interface OpenPrRequest {
   title?: string;
   body?: string;
   confirmed?: boolean;
+  /** open it as a draft whatever the project's setting says (what Garry opens by itself is always a draft) */
+  draft?: boolean;
   create?: CreateRequest;
 }
 
@@ -130,7 +132,7 @@ export class Publisher {
     git(t.worktree, [...gitAuthArgs(token), "push", "--set-upstream", "origin", `refs/heads/${t.branch}:refs/heads/${t.branch}`]);
     const qa = assessQa(parseDiff(git(t.worktree, ["diff", "--no-color", `${t.baseSha}...HEAD`])));
     const body = [req.body ?? `Built with Garry in thread ${t.id}.`, qaMarkdown(qa)].join("\n\n");
-    t.pr = await host.openPr(slug.owner, slug.name, t.branch, base, req.title?.trim() || t.title, body, settings.draftPr);
+    t.pr = await host.openPr(slug.owner, slug.name, t.branch, base, req.title?.trim() || t.title, body, req.draft ?? settings.draftPr);
     if (qa.needed) {
       await host.setLabel(slug.owner, slug.name, t.pr.number, QA_LABEL, true, "f97316", "Someone has to try this before it ships").catch(() => undefined);
     }

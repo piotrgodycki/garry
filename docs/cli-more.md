@@ -182,61 +182,11 @@ the token) and on the Build page (Import from GitHub), on this computer only: a 
 pass the token to git for that one command; it is never written into a
 repository's config.
 
-### Pushing: per project
+### Pushing, checks, limits and autonomy: per project
 
-Agents never push: they have no push tool, and `git push`, `gh pr` and
-`git remote` are blocked for them. A push happens only when you open a pull
-request from Garry, and each project decides how:
-
-| Setting | Default | |
-|---|---|---|
-| push | `ask` | `ask`: Garry shows the branch, the remote, the base and the commits and waits for your yes (Touch ID or Face ID in the apps); `allow`: opening a PR pushes straight away; `never`: nothing leaves this computer |
-| base branch | the repository's default | where pull requests go |
-| branch prefix | `garry/` | new work: `garry/<what>-<id>` |
-| protected branches | `main, master, develop, release/*` | never pushed to, even with a yes |
-| draft PRs | off | open pull requests as drafts |
-| checks | none | one command (for example `pnpm typecheck && pnpm lint && pnpm test`) that Garry runs in the work's folder after every turn of an agent |
-| longest turn | 30 minutes | a turn that takes longer is stopped and the work waits for you; 0 is no limit |
-| agents at once | 3 | how many agents work in this repository at the same time; more work waits for a free agent; 0 is no limit |
-| budget for a day | none | in dollars, counted from what Claude Code reports for each turn (an estimate on a Claude plan); once spent, no new turn starts that day |
-| times red checks go back | 2 | how often a red result is sent back to the agent to fix (0 to 5) before the work waits for you |
-
-Agents cannot run tests or a linter themselves, so the checks are how their work
-gets verified before you see it: when a turn ends with changes, Garry runs the
-command and shows the result in the thread. Green work is ready for review. A
-red result goes back to the agent with what the checks printed, and the thread
-keeps counting as working, so a reviewer or the next step of a chain starts
-only once the checks are green. Checks that stay red make the work need you,
-and a commit is then refused unless you choose **Commit anyway**. A turn that
-ends with a question is not checked (it waits for your answer), and neither is
-a reviewer's. The command gets `GARRY_BASE` (the commit the work started from)
-and `CI=1`, never Garry's GitHub token, and is stopped after 10 minutes.
-
-An agent ends every turn by saying how it ended, on its last line: `GARRY: done`,
-`GARRY: ask <question>` or `GARRY: approve <action>`. A question or a request
-for your yes makes the work need you, wherever in the answer it came up, and a
-pair or a chain waits on it; a turn marked done is ready even if it ends with a
-question mark. Without the line Garry falls back to reading the last sentence.
-Agents ask for your yes before deleting data or files they did not create,
-adding or upgrading a dependency, changing a contract, a public API or a
-database schema, or anything that cannot be undone. Live and the phone show
-such a request with **Approve** and **Decline** (and an optional note); your
-answer is recorded in the work's log and the agent goes on from there.
-
-**Stop all** in the top bar (or `/stopall`, or the phone's home screen) stops
-every agent, its checks and what waits, in every repository, and keeps anything
-from starting: messages, pairs, chains and Garry's own line all wait. Garry stays
-stopped across a restart until someone presses **Resume** (or `/resume`). A pair
-or chain that was under way when Garry was stopped or restarted waits for you.
-
-Pushes are never forced and push only the thread's own branch. Change the
-settings on the Build page (Push and branch settings, this computer only) or:
-
-```bash
-garry repos settings shop                          # show
-garry repos settings shop --push never
-garry repos settings shop --base develop --draft true --protect "main,prod/*"
-```
+Each repository has its own settings for what Garry may push, the checks run
+after an agent's turn, the limits agents work within, and how far Garry goes by
+itself. See [Project settings](./project-settings.md).
 
 ## garry serve
 

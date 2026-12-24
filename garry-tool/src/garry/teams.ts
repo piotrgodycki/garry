@@ -4,6 +4,7 @@ import type { ThreadManager } from "../threads/manager.js";
 import { now, type ThreadEvent } from "../threads/store.js";
 import { asksSomething } from "../status/status.js";
 import { redGate } from "../threads/gate.js";
+import { afterApproval } from "./autonomy.js";
 
 /**
  * Agents working together in one working copy. A pair is a writer plus a reviewer
@@ -239,7 +240,12 @@ export class Teams {
   private reviewerEnded(pair: Pair, result: "done" | "asks" | "failed", said: string): void {
     if (result === "failed") return void (pair.status = "needs-you");
     pair.lastReview = said.trim();
-    if (/^\s*APPROVED\b/i.test(said)) return void (pair.status = "approved");
+    if (/^\s*APPROVED\b/i.test(said)) {
+      pair.status = "approved";
+      // what the project lets Garry do by itself; it never keeps the approval from standing
+      void afterApproval(this.threads, pair.writer, pair.task).catch(() => undefined);
+      return;
+    }
     pair.round++;
     if (pair.round >= pair.maxRounds) return void (pair.status = "needs-you");
     pair.status = "writing";

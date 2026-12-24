@@ -192,6 +192,24 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
           budget.
         </span>
       </label>
+      <label className={styles.field}>
+        <span>What Garry does by itself</span>
+        <select
+          className="input"
+          disabled={readOnly}
+          aria-label="what Garry does by itself"
+          value={draft.autonomy ?? 1}
+          onChange={(e) => set({ autonomy: Number(e.target.value) as 1 | 2 | 3 })}
+        >
+          <option value={1}>Nothing: you commit and open pull requests</option>
+          <option value={2}>Commits work that is green and approved</option>
+          <option value={3}>Commits it and opens a draft pull request</option>
+        </select>
+        <span className={styles.meta}>
+          Only for a pair, once the checks are green and the reviewer approved, and each step is written in the work's log with the reason. A draft pull request
+          needs pushes set to allow. Garry never merges.
+        </span>
+      </label>
       <div className={styles.row}>
         {!readOnly && (
           <button className="btn btnPrimary" disabled={!changed || busy} onClick={() => void save()}>

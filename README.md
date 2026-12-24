@@ -163,74 +163,14 @@ project, repository or service. See [docs/layers.md](./docs/layers.md).
 
 ## Build with agents (the IDE)
 
-Garry is where you work on code with agents. Open **Build** in the dashboard, the
-desktop app or the phone app. **Start a job**: pick the repository, say what
-should change, and choose who works on it. **Your jobs** lists every job in one
-list, what needs you first, with filters (needs you, working, ready to review,
-done). Adding a repository and the feature pipeline are buttons in the header.
-
-- every piece of work gets its own branch and git worktree
-  (`garry/<what>-<id>`), so your own checkout is never touched;
-- you follow the agent live: what it reads, edits and runs, and its answers; you
-  reply to steer it, or stop it;
-- a project can have **checks**: one command (types, lint, tests) that Garry
-  runs after every turn of an agent. A red result goes back to the agent to
-  fix, a few times, before anyone is told the work is ready; checks that stay
-  red make the work need you ([details](docs/cli-more.md#pushing-per-project));
-- an agent says how each turn ended: done, a question for you, or a request
-  for your yes before a step that cannot be undone (deleting data, a new
-  dependency, a contract change). Live and the phone show the request with
-  **Approve** and **Decline**, and your answer is kept in the work's log;
-- agents work within limits each project sets: how long a turn may take (30
-  minutes), how many work at once (3) and, if you want, a budget for the day.
-  **Stop all** in the top bar stops every agent at once and keeps any from
-  starting until you press **Resume**;
-- the diff shows everything it changed; **Commit**, then **Open pull request**
-  (CI, the AI review and screenshots take it from there, and when the change
-  needs a person to try it, the pull request gets the **needs human QA** label and
-  a checklist of what to check). Garry asks before every push, showing the
-  branch, the remote and the commits; each project can change that (ask, allow,
-  never), its base branch, branch prefix and protected branches (Push and branch
-  settings), and agents themselves can never push. A repository not on GitHub
-  yet gets one named as it is in Garry (private, yours or an organization's),
-  created only when you say yes, before the pull request or from its settings;
-- **Files** (its own tab) works like a code editor: an explorer of the registry,
-  each repo and each piece of work in progress, files open in tabs, Cmd/Ctrl+S
-  saves, and a terminal along the bottom (Ctrl+`) opens a shell in that folder.
-  Your edits land in the same diff. A worktree is read only while its agent
-  works, and a file changed on disk since you opened it is not overwritten. A
-  changed file in a piece of work's diff opens straight in Files. Files and the
-  terminal open on this computer only, never on a paired phone; a company can
-  turn the terminal off with `GARRY_TERMINAL=off`.
-
-Who works on a job:
-
-- **One agent**: it makes the change on its own branch.
-- **Agent and reviewer** (a pair): one agent writes; each time it finishes, a
-  reviewer agent reads its changes and answers APPROVED, or CHANGES with what
-  to fix. The writer gets the fixes as its next message and the reviewer looks
-  again, up to the number of rounds you pick (1 to 5); out of rounds, or when
-  the writer asks you something, the pair waits for you.
-- **Several steps** (a chain): steps in the order you set, each its own agent,
-  the next starting when the one before is done and building on its work.
-  Steps that have not started can be moved, dropped and added to (Build, Your
-  jobs), a chain can be stopped after the step that runs, and any piece of work can be handed on to another agent
-  from its own page (**Then another agent**). A step that asks you something
-  pauses the chain until your answer's turn ends well.
-
-Live shows every agent of a pair or chain as its own lane, the reviewer with
-the reviewer's icon.
-
-The agent is [Claude Code](https://docs.claude.com/en/docs/claude-code) on your
-own Claude plan, run on the computer that runs Garry: install it and sign in once
-(`claude`). No API key is needed. It may read, edit and write files in the
-worktree and run read-only git commands; anything else it asks for is refused for
-now (approving commands is the next step).
-
-Projects are git repositories on that computer: `garry serve` adds the one it
-starts in, the desktop app adds the folder you open, and `garry repos add
-<path>` adds others. Your phone can start and steer work once it is paired, but
-only this computer can add folders, open and edit files, or discard work.
+In **Build** you give work to agents (Claude Code, on your own Claude plan) and
+watch it happen. Every piece of work gets its own branch and git worktree. An
+agent's work goes through the project's checks, it asks you before a step that
+cannot be undone, and it runs within the limits you set for the repository. You
+read the diff, commit and open the pull request, or let Garry do that for work
+that passed the checks and a review. Garry never merges. See
+[Build with agents](./docs/build.md) and
+[Project settings](./docs/project-settings.md).
 
 ## Platforms
 

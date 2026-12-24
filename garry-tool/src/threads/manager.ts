@@ -187,6 +187,11 @@ export class ThreadManager {
     );
   }
 
+  /** Records a step Garry took, or did not take, by itself, with the reason. */
+  note(threadId: string, step: "commit" | "pr", done: boolean, reason: string): void {
+    this.events.emit(threadId, { type: "auto", step, done, reason, at: now() });
+  }
+
   stop(threadId: string): boolean {
     const gate = this.checking.get(threadId);
     if (gate) return (gate.stop(), true);
@@ -255,8 +260,8 @@ export class ThreadManager {
     return this.publisher.preview(this.mustGet(threadId));
   }
 
-  openPr(threadId: string, title?: string, body?: string, confirmed = false, create?: OpenPrRequest["create"]): Promise<Thread> {
-    return this.publisher.openPr(this.mustIdle(threadId), { title, body, confirmed, create });
+  openPr(threadId: string, title?: string, body?: string, confirmed = false, create?: OpenPrRequest["create"], draft?: boolean): Promise<Thread> {
+    return this.publisher.openPr(this.mustIdle(threadId), { title, body, confirmed, create, draft });
   }
 
   remove(threadId: string): void {
