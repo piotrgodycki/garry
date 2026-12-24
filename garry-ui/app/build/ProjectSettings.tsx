@@ -255,6 +255,20 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
         </select>
         <span className={styles.meta}>Less effort uses less of the plan's limit on every turn.</span>
       </label>
+      <label className={styles.field}>
+        <span className="fieldLabel">Remind about a quality review every, in days</span>
+        <input
+          className="input"
+          type="number"
+          min={0}
+          max={365}
+          disabled={readOnly}
+          aria-label="remind about a quality review every this many days"
+          value={draft.reviewEveryDays ?? 7}
+          onChange={(e) => set({ reviewEveryDays: Number(e.target.value) })}
+        />
+        <span className={styles.meta}>Only a reminder on Build with a button. Garry never starts the review by itself. 0 is no reminder.</span>
+      </label>
       <Usage projectId={projectId} />
       <label className={styles.field}>
         <span>What Garry does by itself</span>

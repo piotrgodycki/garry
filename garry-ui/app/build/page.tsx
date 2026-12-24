@@ -11,6 +11,7 @@ import AgentView from "../agent/page";
 import Illustrated from "../Illustrations";
 import NewJob from "./NewJob";
 import Jobs from "./Jobs";
+import ReviewDue from "./ReviewDue";
 
 export default function Build() {
   const [params] = useSearchParams();
@@ -141,10 +142,13 @@ function Work({ task }: { task: string }) {
           Agents work in your repositories. Add one above, and then give an agent its first job.
         </Illustrated>
       ) : (
-        <div className={styles.layout}>
-          <NewJob key={projects.map((p) => p.id).join()} projects={projects} task={task} onStarted={() => void load()} />
-          <Jobs threads={threads} teams={teams} projects={projects} onChange={() => void load()} />
-        </div>
+        <>
+          <ReviewDue projects={projects} />
+          <div className={styles.layout}>
+            <NewJob key={projects.map((p) => p.id).join()} projects={projects} task={task} onStarted={() => void load()} />
+            <Jobs threads={threads} teams={teams} projects={projects} onChange={() => void load()} />
+          </div>
+        </>
       )}
     </main>
   );

@@ -40,6 +40,8 @@ export interface ProjectSettings {
   turnBudgetUsd: number;
   /** what the checks are kept from: nothing more than Garry's own tokens (off), every secret in the environment, or secrets and the network */
   gateSandbox: "off" | "secrets" | "network";
+  /** a reminder that the repository's full quality review is due, every this many days; 0 is no reminder. Garry never starts it by itself */
+  reviewEveryDays: number;
   /** how hard the model thinks: low, medium, high, or empty to leave it to the model */
   effort: "" | "low" | "medium" | "high";
 }
@@ -63,6 +65,7 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
   turnBudgetUsd: 0,
   effort: "",
   gateSandbox: "off",
+  reviewEveryDays: 7,
 };
 
 export class SettingsError extends Error {
@@ -118,7 +121,7 @@ export function applySettings(current: ProjectSettings, input: unknown): Project
     if (!Number.isInteger(n) || n < 0 || n > 5) throw new SettingsError("gateRetries: 0 to 5");
     next.gateRetries = n;
   }
-  const whole = (key: "turnMinutes" | "maxAgents", max: number) => {
+  const whole = (key: "turnMinutes" | "maxAgents" | "reviewEveryDays", max: number) => {
     if (i[key] === undefined) return;
     const n = Number(i[key]);
     if (!Number.isInteger(n) || n < 0 || n > max) throw new SettingsError(`${key}: 0 (no limit) to ${max}`);
@@ -126,6 +129,7 @@ export function applySettings(current: ProjectSettings, input: unknown): Project
   };
   whole("turnMinutes", 240);
   whole("maxAgents", 20);
+  whole("reviewEveryDays", 365);
   if (i.dailyBudgetUsd !== undefined) {
     const n = typeof i.dailyBudgetUsd === "string" && !i.dailyBudgetUsd.trim() ? NaN : Number(i.dailyBudgetUsd);
     if (!Number.isFinite(n) || n < 0 || n > 10_000) throw new SettingsError("dailyBudgetUsd: 0 (no budget) to 10000");

@@ -553,8 +553,18 @@ export interface ProjectSettings {
   turnBudgetUsd: number;
   /** what the checks are kept from: Garry's own tokens only, every secret in the environment, or secrets and the network */
   gateSandbox: "off" | "secrets" | "network";
+  /** a reminder that the full quality review is due, every this many days; 0 is no reminder */
+  reviewEveryDays: number;
   /** how hard the model thinks; empty leaves it to the model */
   effort: "" | "low" | "medium" | "high";
+}
+
+export interface ReviewDue {
+  due: boolean;
+  everyDays: number;
+  /** when the last review was started */
+  last?: string;
+  lastThreadId?: string;
 }
 
 export interface UsageRow {

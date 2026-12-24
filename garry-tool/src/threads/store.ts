@@ -40,6 +40,8 @@ export interface Thread {
   sharesWith?: string;
   role?: "reviewer" | "step";
   pr?: { number: number; url: string };
+  /** work Garry knows the kind of: the repository's full quality review */
+  kind?: "quality-review";
 }
 
 /** What a thread shows: the conversation, normalized from the agent's own stream. */
