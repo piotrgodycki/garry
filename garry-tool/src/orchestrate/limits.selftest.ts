@@ -72,7 +72,7 @@ const registry = repo("registry");
 
 const store = new ThreadStore();
 const project = store.addProject(shop.dir);
-const task = (stage: string, repoDir: string | undefined = worktree, service = "shop"): Task =>
+const task = (stage: string, repoDir: string | null = worktree, service = "shop"): Task =>
   repoDir
     ? { stage, scope: "service", service, repo: repoDir, agent: "claude", model: "claude-sonnet-5-5", skills: [] }
     : { stage, scope: "global", agent: "claude", model: "claude-opus-5-5", skills: [] };
@@ -141,7 +141,7 @@ store.saveSettings(project.id, { dailyBudgetUsd: 0 });
 const outside = await delegate().run(task("implement", other.dir, "other"));
 const so = started().at(-1)!;
 expect("a repository Build does not know runs as before", outside.outcome === "done" && so.env.includes("ANTHROPIC_API_KEY") && so.budget === null);
-await delegate().run(task("spec", undefined));
+await delegate().run(task("spec", null));
 u = usage(store, { days: 1 });
 expect(
   "its turns, and those in the registry, are still counted",

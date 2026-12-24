@@ -86,7 +86,7 @@ export const runRoutes: RouteGroup = async (req, res, path, ctx) => {
       if (ctx.services.threads.halted) return json(res, 423, { error: "all agents are stopped: resume Garry first" });
       const missing = missingWorktrees(plan);
       if (missing.length) return json(res, 409, { error: `make the feature's workspace first (garry ws create ${id}): no worktree for ${missing.join(", ")}` });
-      const delegate = new LiveDelegate({ feature: plan.feature, globalCwd: resolve(cfg.registry), log: () => {} });
+      const delegate = new LiveDelegate({ feature: plan.feature, globalCwd: resolve(cfg.registry), log: () => {}, store: ctx.services.threads.store });
       return json(res, 200, { run: runs.start(plan, delegate), running: true });
     }
     if (what === "gate" && req.method === "POST") {
@@ -95,7 +95,7 @@ export const runRoutes: RouteGroup = async (req, res, path, ctx) => {
       const body = (await readBody(req)) as { approve?: unknown; note?: unknown };
       if (typeof body.approve !== "boolean") return json(res, 400, { error: "approve: true or false" });
       const plan = planFor(cfg, id);
-      const delegate = new LiveDelegate({ feature: plan.feature, globalCwd: resolve(cfg.registry), log: () => {} });
+      const delegate = new LiveDelegate({ feature: plan.feature, globalCwd: resolve(cfg.registry), log: () => {}, store: ctx.services.threads.store });
       return json(res, 200, { run: runs.decide(plan, delegate, gate, body.approve, typeof body.note === "string" ? body.note : "") });
     }
   } catch (e) {

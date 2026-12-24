@@ -6,6 +6,7 @@ import { renderBanner, tagline } from "../ui/banner.js";
 import { buildPlan, runPlan } from "../orchestrate/plan.js";
 import { DryRunDelegate } from "../orchestrate/delegate.js";
 import { LiveDelegate, missingWorktrees } from "../orchestrate/live.js";
+import { ThreadStore } from "../threads/store.js";
 import { GATE_IDS, PipelineRuns, type GateId, type PipelineRun } from "../orchestrate/run.js";
 import { setFeatureStatus } from "../registry/features.js";
 import { garryHome } from "../server/auth.js";
@@ -177,7 +178,7 @@ export async function runFeature(argv: string[]): Promise<void> {
     throw new Error(`--live needs a worktree for ${missing.join(", ")}: make the workspace first (garry ws create ${plan.feature.id}), or pass --ws or --root`);
   console.log("\n" + pc.dim("Pipeline (live):") + "\n");
   const runs = new PipelineRuns(join(garryHome(), "runs"), { onStage: (id, stage) => void setFeatureStatus(args.registry, id, stage) });
-  const delegate = new LiveDelegate({ feature: plan.feature, globalCwd: resolve(args.registry) });
+  const delegate = new LiveDelegate({ feature: plan.feature, globalCwd: resolve(args.registry), store: new ThreadStore() });
   if (gate) {
     if (!(GATE_IDS as readonly string[]).includes(gate)) throw new Error(`gate: one of ${GATE_IDS.join(", ")}`);
     runs.decide(plan, delegate, gate as GateId, args.approve !== undefined, args.note);

@@ -1,3 +1,4 @@
+import { ledger } from "./ledger.js";
 import type { ThreadStore } from "./store.js";
 
 /**
@@ -42,6 +43,18 @@ export function usage(store: ThreadStore, opts: { days?: number; projectId?: str
     row.costUsd += cost;
     maps[map].set(key, row);
   };
+  const count = (t: { at: string; costUsd?: number; project: string; model?: string; role: string; billed?: string; fix?: boolean; limit?: boolean }) => {
+    const cost = t.costUsd ?? 0;
+    out.total.turns++;
+    out.total.costUsd += cost;
+    add("byDay", day(t.at), cost);
+    add("byProject", t.project, cost);
+    add("byModel", t.model ?? "Claude Code's default", cost);
+    add("byRole", t.role, cost);
+    add("byBilling", t.billed ?? "unknown", cost);
+    if (t.fix) out.fixTurns++;
+    if (t.limit) out.limitHits++;
+  };
   const out: Usage = { days, total: { turns: 0, costUsd: 0 }, byDay: [], byProject: [], byModel: [], byRole: [], byBilling: [], fixTurns: 0, limitHits: 0 };
   for (const p of store.projects()) {
     if (opts.projectId && p.id !== opts.projectId) continue;
@@ -50,18 +63,14 @@ export function usage(store: ThreadStore, opts: { days?: number; projectId?: str
       for (const e of store.events(t.id)) {
         if (e.type === "user") auto = e.auto === "gate";
         if (e.type !== "turn_end" || new Date(e.at) < from) continue;
-        const cost = e.costUsd ?? 0;
-        out.total.turns++;
-        out.total.costUsd += cost;
-        add("byDay", day(e.at), cost);
-        add("byProject", p.name, cost);
-        add("byModel", e.model ?? "Claude Code's default", cost);
-        add("byRole", t.role === "reviewer" ? "reviewer" : "writer", cost);
-        add("byBilling", e.billed ?? "unknown", cost);
-        if (auto) out.fixTurns++;
-        if (e.limit) out.limitHits++;
+        count({ ...e, project: p.name, role: t.role === "reviewer" ? "reviewer" : "writer", fix: auto });
       }
     }
+  }
+  // the tasks of a pipeline
+  for (const t of ledger(store)) {
+    if ((opts.projectId && t.projectId !== opts.projectId) || new Date(t.at) < from) continue;
+    count({ ...t, role: `pipeline: ${t.stage}` });
   }
   const rows = (m: string, byKey = false) =>
     [...maps[m].values()].sort((a, b) => (byKey ? b.key.localeCompare(a.key) : b.costUsd - a.costUsd || b.turns - a.turns));
