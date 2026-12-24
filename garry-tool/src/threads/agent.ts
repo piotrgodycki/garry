@@ -14,9 +14,8 @@ export interface TurnOptions {
   cwd: string;
   prompt: string;
   sessionId: string | null;
-  /** what the agent may do without asking; edits stay inside the worktree */
-  permissionMode?: string;
-  allowedTools?: string[];
+  /** a reviewer reads and reports; it is given no way to edit */
+  role?: "reviewer" | "step";
   model?: string;
   /** what the layers give this agent (stacks, architecture, skills, notes), after Garry's own rules */
   context?: string;
@@ -26,6 +25,35 @@ export interface TurnOptions {
 
 /** The tools an agent may use without asking: read, edit, and read-only git. */
 export const DEFAULT_ALLOWED_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(ls:*)"];
+
+/** A reviewer reads, searches and sees the diff, nothing more. */
+export const REVIEWER_TOOLS = DEFAULT_ALLOWED_TOOLS.filter((t) => t !== "Edit" && t !== "Write");
+
+// belt and braces: even a permission mode that allows Bash cannot push or rewrite the remote
+const NEVER = ["Bash(git push:*)", "Bash(gh pr:*)", "Bash(git remote:*)"];
+
+/**
+ * What one turn may and may not do. Claude Code accepts edits only inside the
+ * folder it runs in (the work's own copy) and the folders added to it, so the
+ * added ones, the skills, are refused for editing by name. A reviewer is
+ * refused every editing tool and does not accept edits at all.
+ */
+export function toolsFor(role: TurnOptions["role"], addDirs: string[] = []): { mode: string; allowed: string[]; disallowed: string[] } {
+  const readOnly = addDirs.map((d) => `Edit(/${d}/**)`);
+  if (role === "reviewer") return { mode: "default", allowed: REVIEWER_TOOLS, disallowed: [...NEVER, "Edit", "Write", "NotebookEdit", ...readOnly] };
+  return { mode: "acceptEdits", allowed: DEFAULT_ALLOWED_TOOLS, disallowed: [...NEVER, ...readOnly] };
+}
+
+// what Claude Code signs in with; everything else that looks like a secret stays with Garry
+const KEEP = /^(ANTHROPIC_|CLAUDE_|AWS_BEARER_TOKEN_BEDROCK$)/;
+const SECRET = /(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CREDENTIALS?)$|^(GH|GITHUB|GARRY|NPM|AWS)_.*(TOKEN|KEY)/i;
+
+/** The environment an agent runs in: the person's own, without tokens, keys and passwords. */
+export function agentEnv(from: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const [k, v] of Object.entries(from)) if (KEEP.test(k) || !SECRET.test(k)) env[k] = v;
+  return env;
+}
 
 export const SYSTEM = [
   "You are working for Garry in a git worktree made for this task; stay inside it.",
@@ -99,6 +127,7 @@ function relative(e: ThreadEvent, cwd: string): ThreadEvent {
 
 export function runTurn(opts: TurnOptions, onEvent: (e: ThreadEvent) => void): RunningTurn {
   const bin = process.env.GARRY_CLAUDE_BIN?.trim() || "claude";
+  const tools = toolsFor(opts.role, opts.addDirs);
   const args = [
     "-p",
     opts.prompt,
@@ -106,12 +135,11 @@ export function runTurn(opts: TurnOptions, onEvent: (e: ThreadEvent) => void): R
     "stream-json",
     "--verbose",
     "--permission-mode",
-    opts.permissionMode ?? "acceptEdits",
+    tools.mode,
     "--allowedTools",
-    (opts.allowedTools ?? DEFAULT_ALLOWED_TOOLS).join(","),
-    // belt and braces: even a permission mode that allows Bash cannot push or rewrite the remote
+    tools.allowed.join(","),
     "--disallowedTools",
-    "Bash(git push:*),Bash(gh pr:*),Bash(git remote:*)",
+    tools.disallowed.join(","),
     "--append-system-prompt",
     opts.context ? `${SYSTEM}\n\n${opts.context}` : SYSTEM,
   ];
@@ -119,7 +147,7 @@ export function runTurn(opts: TurnOptions, onEvent: (e: ThreadEvent) => void): R
   if (opts.sessionId) args.push("--resume", opts.sessionId);
   if (opts.model) args.push("--model", opts.model);
 
-  const child = spawn(bin, args, { cwd: opts.cwd, stdio: ["ignore", "pipe", "pipe"], env: process.env });
+  const child = spawn(bin, args, { cwd: opts.cwd, stdio: ["ignore", "pipe", "pipe"], env: agentEnv() });
   let sessionId = opts.sessionId;
   let ok = false;
   let sawResult = false;

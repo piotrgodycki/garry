@@ -135,8 +135,8 @@ expect("a writer is routed as the implement stage", agentModel(cfg, undefined) =
 expect("a reviewer is routed as the review stage", agentModel(cfg, "reviewer") === "claude-opus-5-5", String(agentModel(cfg, "reviewer")));
 expect("a step is routed as the implement stage", agentModel(cfg, "step") === "claude-haiku-5-5");
 expect(
-  "a broken profile leaves the choice to Claude Code",
-  agentModel({ registry: join(home, "README-not-a-dir\0"), routing: undefined }, undefined) === undefined,
+  "a registry that cannot be read falls back to Garry's own profile",
+  agentModel({ registry: join(home, "nowhere"), routing: undefined }, "reviewer") === "claude-opus-5-5",
 );
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");

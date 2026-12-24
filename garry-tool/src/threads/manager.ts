@@ -48,6 +48,8 @@ const slug = (s: string) =>
  */
 export class ThreadManager {
   context: AgentContext | null = null;
+  /** the model a thread's agent runs on, by its role; nothing leaves the choice to Claude Code */
+  model: ((t: Thread) => string | undefined) | null = null;
 
   private readonly running = new Map<string, RunningTurn>();
   /** threads whose turn ended and whose checks run now; they count as working until the checks are done */
@@ -139,8 +141,9 @@ export class ThreadManager {
 
   private start(t: Thread, text: string): void {
     const ctx = this.contextFor(t.projectId);
-    const turn = this.runner({ cwd: t.worktree, prompt: text, sessionId: t.sessionId, context: ctx?.prompt, addDirs: ctx?.dirs }, (e) =>
-      this.events.emit(t.id, e),
+    const turn = this.runner(
+      { cwd: t.worktree, prompt: text, sessionId: t.sessionId, context: ctx?.prompt, addDirs: ctx?.dirs, role: t.role, model: this.modelFor(t) },
+      (e) => this.events.emit(t.id, e),
     );
     this.running.set(t.id, turn);
     const minutes = this.settingsOr(t.projectId)?.turnMinutes ?? 0;
@@ -348,6 +351,14 @@ export class ThreadManager {
       return this.context?.(projectId) ?? null;
     } catch {
       return null;
+    }
+  }
+
+  private modelFor(t: Thread): string | undefined {
+    try {
+      return this.model?.(t) || undefined;
+    } catch {
+      return undefined;
     }
   }
 
