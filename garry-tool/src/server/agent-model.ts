@@ -42,5 +42,5 @@ export function reviewerSkills(skillsRoot: string): { prompt: string; dirs: stri
 /** Gives the reviewer of a pair the review skills. */
 export function wireRoleSkills(cfg: { skills: string }, threads: ThreadManager): void {
   let cached: { prompt: string; dirs: string[] } | null = null;
-  threads.roleSkills ??= (t) => (t.role === "reviewer" ? (cached ??= reviewerSkills(cfg.skills)) : null);
+  threads.roleSkills ??= (t) => (t.role === "reviewer" || t.kind === "quality-review" ? (cached ??= reviewerSkills(cfg.skills)) : null);
 }

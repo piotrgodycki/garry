@@ -87,7 +87,7 @@ export class ThreadManager {
     return this.events.subscribeAll(fn);
   }
 
-  create(projectId: string, prompt: string, title?: string): Thread {
+  create(projectId: string, prompt: string, title?: string, kind?: Thread["kind"]): Thread {
     const project = this.store.project(projectId);
     if (!project) throw new Error("unknown project");
     if (!prompt.trim()) throw new Error("the prompt is empty");
@@ -99,7 +99,19 @@ export class ThreadManager {
     const branch = `${this.store.settings(projectId).branchPrefix}${slug(name)}-${id}`;
     const worktree = join(this.store.root, "worktrees", id);
     const baseSha = addWorktree(project.path, worktree, branch);
-    this.store.save({ id, projectId, title: name, status: "idle", branch, worktree, baseSha, sessionId: null, createdAt: now(), updatedAt: now() });
+    this.store.save({
+      id,
+      projectId,
+      title: name,
+      status: "idle",
+      branch,
+      worktree,
+      baseSha,
+      sessionId: null,
+      createdAt: now(),
+      updatedAt: now(),
+      ...(kind ? { kind } : {}),
+    });
     this.send(id, prompt);
     return this.store.get(id)!;
   }

@@ -23,6 +23,7 @@ request from Garry, and each project decides how:
 | who pays | whatever Claude Code finds | Claude Code uses an API key from the environment before the plan it is signed in with. "The Claude plan only" keeps `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and the Bedrock, Vertex and Foundry switches away from the agents, so a turn can only use the plan. Each turn's log says who paid |
 | most a turn may cost | no stop | in dollars; Claude Code stops a turn that goes over, by its own estimate (`--max-budget-usd`) |
 | how hard the model thinks | left to the model | low, medium or high (`--effort`); less effort uses less of the plan's limit |
+| quality review reminder | every 7 days | Build says when the repository's full quality review is due and offers a button that starts it; `GET /api/projects/<id>/review` asks, `POST` starts. Garry never starts it by itself, so it uses nothing of the plan's limit until you ask. 0 is no reminder |
 | what Garry does by itself | nothing | 1: you commit and open pull requests. 2: Garry commits the work of a pair once the checks are green and the reviewer approved. 3: it also opens a draft pull request, which needs pushes set to allow. It never merges |
 | times red checks go back | 2 | how often a red result is sent back to the agent to fix (0 to 5) before the work waits for you |
 

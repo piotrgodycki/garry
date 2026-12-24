@@ -53,10 +53,18 @@ pnpm -C garry-tool test:pins
 Read the diff of the skill before you move the pin: its text becomes
 instructions for an agent.
 
+## The full quality review
+
+A diff gate cannot find what is already wrong. Every week (a repository's
+setting) Build says that the full quality review is due, with a button. The
+button starts an agent that reviews the whole repository at one commit, is given
+the two review skills above, changes no code, proves each finding with a
+reproduction, writes a report under `quality/runs/`, and ends by asking you
+which findings to act on. Garry never starts it by itself: nothing of the
+plan's limit is used until you press the button.
+
 ## Not built yet
 
-- `quality-review` on a schedule. Garry has no scheduler; run the skill by hand
-  or from CI for now.
 - `quality-levels` when a repository is added. The skill does not pass Garry's
   security audit as written (it describes how to skip a hook), so it is not
   shipped. It needs rewording in `piotrgodycki/skills` first.

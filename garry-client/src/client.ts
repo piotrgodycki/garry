@@ -15,6 +15,7 @@ import type {
   GithubStatus,
   Project,
   ProjectSettings,
+  ReviewDue,
   Usage,
   PushPreview,
   GarryCommand,
@@ -40,6 +41,10 @@ export class GarryClient extends RegistryClient {
 
   status = () => this.request<GarryStatus>("/api/status");
   /** Stops every agent and keeps any from starting until resumeAgents. */
+  /** Whether a repository's full quality review is due. Asking starts nothing. */
+  reviewDue = (projectId: string) => this.request<ReviewDue>(`/api/projects/${projectId}/review`);
+  /** Starts the review as work of its own. */
+  startReview = (projectId: string) => this.post<Thread>(`/api/projects/${projectId}/review`, {});
   /** What the agents used in the last days, for every repository or one. */
   usage = (days = 7, projectId?: string) => this.request<Usage>(`/api/usage?days=${days}${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}`);
   stopAgents = () => this.post<{ stopped: number; halted: boolean }>("/api/agents/stop", {});

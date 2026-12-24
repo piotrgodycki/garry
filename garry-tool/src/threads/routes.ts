@@ -14,6 +14,7 @@ const remoteOf = (path: string) => {
   return s ? `${s.owner}/${s.name}` : null;
 };
 import { fileRoute } from "./files.js";
+import { reviewDue, startReview } from "./review.js";
 import { threadState } from "../status/status.js";
 import type { RouteGroup } from "../server/context.js";
 import { CORS, json, readBody } from "../server/http.js";
@@ -51,6 +52,21 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
       if (!local) return json(res, 403, { error: "a project's settings are changed on the computer running Garry" });
       try {
         return json(res, 200, store.saveSettings(settings[1], await readBody(req)));
+      } catch (e) {
+        return fail(e);
+      }
+    }
+    return json(res, 405, { error: "method not allowed" });
+  }
+
+  // The full quality review: asking whether it is due is free, starting it is a person's call.
+  const review = /^\/api\/projects\/([a-z0-9]{4,16})\/review$/.exec(path);
+  if (review) {
+    if (!store.project(review[1])) return json(res, 404, { error: "no such project" });
+    if (m === "GET") return json(res, 200, reviewDue(store, review[1]));
+    if (m === "POST") {
+      try {
+        return json(res, 200, startReview(threads, review[1]));
       } catch (e) {
         return fail(e);
       }
