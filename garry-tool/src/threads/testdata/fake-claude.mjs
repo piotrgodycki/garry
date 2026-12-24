@@ -22,6 +22,8 @@ if (process.env.GARRY_FAKE_ARGS) {
       allowed: (args[args.indexOf("--allowedTools") + 1] ?? "").split(","),
       disallowed: (args[args.indexOf("--disallowedTools") + 1] ?? "").split(","),
       mode: args[args.indexOf("--permission-mode") + 1],
+      budget: args.includes("--max-budget-usd") ? args[args.indexOf("--max-budget-usd") + 1] : null,
+      effort: args.includes("--effort") ? args[args.indexOf("--effort") + 1] : null,
       env: Object.keys(process.env).filter((k) => /TOKEN|API_KEY/.test(k)),
       cwd: process.cwd(),
     }) + "\n",
@@ -29,7 +31,21 @@ if (process.env.GARRY_FAKE_ARGS) {
 }
 
 if (prompt.includes("SLOW")) await new Promise((r) => setTimeout(r, 30000));
-out({ type: "system", subtype: "init", session_id: resume ?? "fake-session-1" });
+// like Claude Code, an API key in the environment wins over the plan
+out({ type: "system", subtype: "init", session_id: resume ?? "fake-session-1", apiKeySource: process.env.ANTHROPIC_API_KEY ? "ANTHROPIC_API_KEY" : "none" });
+// LIMIT: the plan's usage limit was reached before anything was done
+if (prompt.includes("LIMIT")) {
+  out({
+    type: "result",
+    subtype: "success",
+    is_error: true,
+    api_error_status: 429,
+    result: "You've hit your session limit · resets 3:00pm",
+    total_cost_usd: 0,
+    session_id: resume ?? "fake-session-1",
+  });
+  process.exit(0);
+}
 out({ type: "assistant", message: { content: [{ type: "tool_use", id: "t1", name: "Write", input: { file_path: "NOTES.md" } }] } });
 // BUSY keeps working after its first tool, so what it is doing can be seen
 if (prompt.includes("BUSY")) await new Promise((r) => setTimeout(r, 30000));
