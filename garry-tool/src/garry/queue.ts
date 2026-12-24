@@ -2,6 +2,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ThreadManager } from "../threads/manager.js";
 import { now } from "../threads/store.js";
+import { redGate } from "../threads/gate.js";
 
 /**
  * What you tell Garry, run one message at a time in one conversation per
@@ -121,6 +122,7 @@ export class GarryQueue {
         reply: said.length ? (said[said.length - 1] as { text: string }).text : undefined,
         endedAt: now(),
       });
+      if (item.status === "done" && redGate(events)) Object.assign(item, { status: "failed", error: "The checks are still red" });
       if (item.status === "failed") item.error ??= "The agent stopped before it finished";
     }
     // also when it was your own turn in Build that ended: Garry may go on

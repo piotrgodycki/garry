@@ -1,3 +1,4 @@
+import { gateSummary } from "../threads/gate.js";
 import type { ThreadManager } from "../threads/manager.js";
 import type { Thread, ThreadEvent } from "../threads/store.js";
 import { asksSomething } from "./status.js";
@@ -96,6 +97,14 @@ export function laneOf(t: Thread, project: string, events: ThreadEvent[], runnin
       if (!e.ok) segments.push({ state: "fail", from: e.at, to: null, label: clip(firstLine(failure) || "Stopped before finishing", 300) });
       else if (asksSomething(said)) segments.push({ state: "wait", from: e.at, to: null, label: clip(said.trim().split(/\n+/).pop() ?? "", 400) });
       else segments.push({ state: "done", from: e.at, to: null, label: "Ready for your review" });
+    } else if (e.type === "gate") {
+      // the project's checks have the last word on a turn that looked fine
+      close(e.at);
+      segments.push(
+        e.ok
+          ? { state: "done", from: e.at, to: null, label: "Ready for your review" }
+          : { state: "fail", from: e.at, to: null, label: clip(`The checks are red: ${gateSummary(e.output) || "look at what they printed"}`, 300) },
+      );
     } else if (e.type === "git") {
       close(e.at);
       shipped = true;
@@ -109,6 +118,8 @@ export function laneOf(t: Thread, project: string, events: ThreadEvent[], runnin
   }
   // the thread itself ended in an error after a turn that looked fine
   const tail = open();
+  // a finished turn in a thread that still counts as working: its checks run now
+  if (tail?.state === "done" && running) Object.assign(tail, { state: "work", label: "Running the checks" });
   if (tail?.state === "done" && t.status === "error")
     Object.assign(tail, { state: "fail", label: clip(firstLine(failure) || "Stopped before finishing", 300) });
   if (t.pr || t.commit) shipped = true;

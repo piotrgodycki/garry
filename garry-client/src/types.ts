@@ -514,6 +514,10 @@ export interface ProjectSettings {
   draftPr: boolean;
   /** a commit with a file over this many tokens (bytes / 4) is refused; 0 turns it off */
   maxFileTokens: number;
+  /** the project's checks: one command run in the worktree after an agent's turn; empty runs none */
+  gate: string;
+  /** how many times a red result goes back to the agent before a person is asked */
+  gateRetries: number;
 }
 
 export interface PushPreview {
@@ -555,12 +559,13 @@ export interface Thread {
 }
 
 export type ThreadEvent =
-  | { type: "user"; text: string; at: string }
+  | { type: "user"; text: string; at: string; /** sent by Garry itself: the project's red checks */ auto?: "gate" }
   | { type: "text"; text: string; at: string }
   | { type: "tool"; id: string; name: string; summary: string; at: string }
   | { type: "tool_result"; id: string; ok: boolean; preview: string; at: string }
   | { type: "turn_end"; ok: boolean; costUsd?: number; at: string }
   | { type: "status"; status: ThreadStatus; at: string }
+  | { type: "gate"; ok: boolean; output: string; seconds: number; at: string }
   | { type: "git"; action: "commit" | "pr" | "repo"; detail: string; at: string }
   | { type: "error"; message: string; at: string };
 
