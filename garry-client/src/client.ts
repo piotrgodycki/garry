@@ -38,6 +38,9 @@ export class GarryClient extends RegistryClient {
   importProject = (repo: string) => this.post<Project>("/api/projects/import", { repo });
 
   status = () => this.request<GarryStatus>("/api/status");
+  /** Stops every agent and keeps any from starting until resumeAgents. */
+  stopAgents = () => this.post<{ stopped: number; halted: boolean }>("/api/agents/stop", {});
+  resumeAgents = () => this.post<{ halted: boolean }>("/api/agents/resume", {});
   /** An Expo push token from a paired phone; null stops notifications. */
   setPushToken = (token: string | null) => this.post<{ ok: true; notifications: boolean; enabled: boolean }>("/api/push/token", { token });
 

@@ -53,12 +53,14 @@ export interface LiveView {
   lanes: LiveLane[];
   needsYou: LiveAsk[];
   spentToday: number;
+  /** a person stopped all agents; nothing starts until they resume */
+  halted: boolean;
 }
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const firstLine = (s: string) => s.trim().split(/\n+/)[0] ?? "";
 
-export function laneOf(t: Thread, project: string, events: ThreadEvent[], running: boolean): LiveLane {
+export function laneOf(t: Thread, project: string, events: ThreadEvent[], running: boolean, waiting = false): LiveLane {
   const segments: LiveSegment[] = [];
   const open = () => (segments.length && segments[segments.length - 1].to === null ? segments[segments.length - 1] : null);
   const close = (at: string) => {
@@ -135,7 +137,7 @@ export function laneOf(t: Thread, project: string, events: ThreadEvent[], runnin
     costUsd,
     turns,
     tools,
-    doing: running ? doing : null,
+    doing: waiting ? "Waiting for a free agent" : running ? doing : null,
     role: t.role,
     startedAt: t.createdAt,
     updatedAt: t.updatedAt,
@@ -158,7 +160,7 @@ export function liveView(threads: ThreadManager, threadIds: Set<string>, since: 
     .map((t) => {
       const events = threads.store.events(t.id);
       for (const e of events) if (e.type === "turn_end" && e.costUsd && new Date(e.at) >= day) spentToday += e.costUsd;
-      return laneOf(t, names.get(t.projectId) ?? "", events, threads.isRunning(t.id));
+      return laneOf(t, names.get(t.projectId) ?? "", events, threads.isRunning(t.id), threads.isWaiting(t.id));
     })
     .filter((l) => (l.state !== null && l.state !== "done") || new Date(l.updatedAt) >= since)
     .sort((a, b) => (a.state ? order[a.state] : 3) - (b.state ? order[b.state] : 3) || b.updatedAt.localeCompare(a.updatedAt));
@@ -176,5 +178,5 @@ export function liveView(threads: ThreadManager, threadIds: Set<string>, since: 
       } satisfies LiveAsk;
     })
     .sort((a, b) => a.at.localeCompare(b.at));
-  return { now: now.toISOString(), lanes, needsYou, spentToday };
+  return { now: now.toISOString(), lanes, needsYou, spentToday, halted: threads.halted };
 }

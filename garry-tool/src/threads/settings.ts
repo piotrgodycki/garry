@@ -20,6 +20,12 @@ export interface ProjectSettings {
   gate: string;
   /** how many times a red result goes back to the agent before Garry asks a person */
   gateRetries: number;
+  /** a turn that takes longer is stopped and waits for a person; 0 is no limit */
+  turnMinutes: number;
+  /** how many agents may work in this repository at once; the rest wait their turn; 0 is no limit */
+  maxAgents: number;
+  /** what the agents of this repository may cost in a day, in dollars as Claude Code reports them; 0 is no budget */
+  dailyBudgetUsd: number;
 }
 
 export const DEFAULT_SETTINGS: ProjectSettings = {
@@ -31,6 +37,9 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
   maxFileTokens: 5000,
   gate: "",
   gateRetries: 2,
+  turnMinutes: 30,
+  maxAgents: 3,
+  dailyBudgetUsd: 0,
 };
 
 export class SettingsError extends Error {
@@ -85,6 +94,19 @@ export function applySettings(current: ProjectSettings, input: unknown): Project
     const n = Number(i.gateRetries);
     if (!Number.isInteger(n) || n < 0 || n > 5) throw new SettingsError("gateRetries: 0 to 5");
     next.gateRetries = n;
+  }
+  const whole = (key: "turnMinutes" | "maxAgents", max: number) => {
+    if (i[key] === undefined) return;
+    const n = Number(i[key]);
+    if (!Number.isInteger(n) || n < 0 || n > max) throw new SettingsError(`${key}: 0 (no limit) to ${max}`);
+    next[key] = n;
+  };
+  whole("turnMinutes", 240);
+  whole("maxAgents", 20);
+  if (i.dailyBudgetUsd !== undefined) {
+    const n = typeof i.dailyBudgetUsd === "string" && !i.dailyBudgetUsd.trim() ? NaN : Number(i.dailyBudgetUsd);
+    if (!Number.isFinite(n) || n < 0 || n > 10_000) throw new SettingsError("dailyBudgetUsd: 0 (no budget) to 10000");
+    next.dailyBudgetUsd = n;
   }
   if (isProtected(`${next.branchPrefix}work`, next.protectedBranches))
     throw new SettingsError("branchPrefix: Garry's branches would be protected and could never be pushed");

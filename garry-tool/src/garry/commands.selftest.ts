@@ -97,7 +97,7 @@ const until = async (f: () => boolean, ms = 15_000) => {
 const list = (await call("GET", "/api/garry/commands")).body.commands as { name: string; args: string; help: string }[];
 expect(
   "the commands, for the field's suggestions",
-  JSON.stringify(list.map((c) => c.name)) === '["remember","forget","memory","new","pair","stop","help"]' && list.every((c) => c.help),
+  JSON.stringify(list.map((c) => c.name)) === '["remember","forget","memory","new","pair","stop","stopall","resume","help"]' && list.every((c) => c.help),
 );
 let r = await cmd("/remember Checkout must work without JavaScript");
 expect(

@@ -6,6 +6,7 @@ import ContractPanel from "./ContractPanel";
 import Waveform from "../Waveform";
 import GarryMark from "../GarryMark";
 import { apiBase } from "../lib/api";
+import { client } from "../lib/client";
 import { Icon } from "../icons";
 import { PageHeader } from "../ui";
 import Select from "../Select";
@@ -131,13 +132,13 @@ export default function AgentView({ embedded = false }: { embedded?: boolean } =
     return () => es.close();
   }, [selected, hasPlan, taskCount]);
 
-  // Best effort POST so the backend can abort delegation once that endpoint exists.
+  // Stops every agent for real, not only this view of the plan; they stay stopped until Resume in the top bar.
   const stopAll = () => {
     esRef.current?.close();
     esRef.current = null;
     setCurrent(null);
     setStopped(true);
-    fetch(`${apiBase}/api/features/${selected}/stop`, { method: "POST" }).catch(() => undefined);
+    void client.stopAgents().catch(() => undefined);
   };
 
   const pickFeature = (id: string) => {

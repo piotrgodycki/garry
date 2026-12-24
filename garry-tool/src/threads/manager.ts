@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { oversizedStaged, sizeMessage } from "../hooks/filesize.js";
 import { runTurn, type RunningTurn, type TurnOptions } from "./agent.js";
-import { FileSizeError, GateError } from "./errors.js";
+import { FileSizeError, GateError, HaltedError } from "./errors.js";
+import { isHalted, overBudget, setHalted } from "./limits.js";
 import { ThreadEvents } from "./events.js";
 import { gateFix, redGate, redInARow, runGate, type GateRunner, type RunningGate } from "./gate.js";
 import { addWorktree, commitAll, diff, git, removeWorktree, type Diff } from "./git.js";
@@ -9,7 +10,7 @@ import { Publisher, type OpenPrRequest, type PushPreview } from "./publish.js";
 import { now, ThreadStore, type Thread, type ThreadEvent } from "./store.js";
 import { asksSomething } from "../status/status.js";
 
-export { FileSizeError, GateError, PushError } from "./errors.js";
+export { BudgetError, FileSizeError, GateError, HaltedError, PushError } from "./errors.js";
 export type { PushPreview } from "./publish.js";
 
 /** What an agent in a repository is given on top of Garry's own rules (its layers). */
@@ -19,6 +20,8 @@ export type TurnRunner = (opts: TurnOptions, onEvent: (e: ThreadEvent) => void) 
 export interface ThreadManagerOptions {
   runner?: TurnRunner;
   gate?: GateRunner;
+  /** how long a minute of a turn's time limit lasts (tests shorten it) */
+  minuteMs?: number;
   publisher?: (store: ThreadStore, events: ThreadEvents) => Publisher;
 }
 
@@ -49,18 +52,25 @@ export class ThreadManager {
   /** threads whose turn ended and whose checks run now; they count as working until the checks are done */
   private readonly checking = new Map<string, RunningGate>();
   private readonly gate: GateRunner;
+  /** messages whose turn waits for a free agent in their repository; their threads count as working */
+  private readonly waiting: { threadId: string; text: string }[] = [];
+  private readonly timers = new Map<string, NodeJS.Timeout>();
+  private readonly minuteMs: number;
+  private stopped: boolean;
   private readonly events: ThreadEvents;
   private readonly publisher: Publisher;
   private readonly runner: TurnRunner;
 
   constructor(
     readonly store = new ThreadStore(),
-    { runner = runTurn, gate = runGate, publisher = (s, e) => new Publisher(s, e) }: ThreadManagerOptions = {},
+    { runner = runTurn, gate = runGate, minuteMs = 60_000, publisher = (s, e) => new Publisher(s, e) }: ThreadManagerOptions = {},
   ) {
     this.events = new ThreadEvents(store);
     this.publisher = publisher(store, this.events);
     this.runner = runner;
     this.gate = gate;
+    this.minuteMs = minuteMs;
+    this.stopped = isHalted(store);
   }
 
   subscribe(threadId: string, fn: (e: ThreadEvent) => void): () => void {
@@ -75,6 +85,9 @@ export class ThreadManager {
     const project = this.store.project(projectId);
     if (!project) throw new Error("unknown project");
     if (!prompt.trim()) throw new Error("the prompt is empty");
+    // refused before a branch and a worktree are made for nothing
+    const refused = this.refusal(projectId);
+    if (refused) throw refused;
     const id = this.store.newId();
     const name = (title?.trim() || prompt.trim().split("\n")[0]).slice(0, 80);
     const branch = `${this.store.settings(projectId).branchPrefix}${slug(name)}-${id}`;
@@ -112,15 +125,40 @@ export class ThreadManager {
     const t = this.mustGet(threadId);
     if (this.isRunning(threadId)) throw new Error("the agent is still working on this thread");
     if (!text.trim()) throw new Error("the message is empty");
+    const refused = this.refusal(t.projectId);
+    if (refused) {
+      if (!(refused instanceof HaltedError)) this.events.emit(t.id, { type: "error", message: refused.message, at: now() });
+      throw refused;
+    }
     this.events.emit(t.id, { type: "user", text, at: now(), ...(auto ? { auto } : {}) });
     this.setStatus(t, "running");
+    if (this.full(t.projectId)) this.waiting.push({ threadId: t.id, text });
+    else this.start(t, text);
+  }
+
+  private start(t: Thread, text: string): void {
     const ctx = this.contextFor(t.projectId);
     const turn = this.runner({ cwd: t.worktree, prompt: text, sessionId: t.sessionId, context: ctx?.prompt, addDirs: ctx?.dirs }, (e) =>
       this.events.emit(t.id, e),
     );
     this.running.set(t.id, turn);
+    const minutes = this.settingsOr(t.projectId)?.turnMinutes ?? 0;
+    if (minutes)
+      this.timers.set(
+        t.id,
+        setTimeout(() => {
+          this.events.emit(t.id, {
+            type: "error",
+            message: `The turn ran longer than ${minutes} minute${minutes === 1 ? "" : "s"} and was stopped.`,
+            at: now(),
+          });
+          this.stop(t.id);
+        }, minutes * this.minuteMs).unref(),
+      );
     void turn.done.then(({ ok, sessionId }) => {
       this.running.delete(t.id);
+      clearTimeout(this.timers.get(t.id));
+      this.timers.delete(t.id);
       const latest = this.store.get(t.id) ?? t;
       latest.sessionId = sessionId ?? latest.sessionId;
       if (ok && this.check(latest)) return;
@@ -131,6 +169,13 @@ export class ThreadManager {
   stop(threadId: string): boolean {
     const gate = this.checking.get(threadId);
     if (gate) return (gate.stop(), true);
+    const queued = this.waiting.findIndex((w) => w.threadId === threadId);
+    if (queued >= 0) {
+      this.waiting.splice(queued, 1);
+      this.events.emit(threadId, { type: "turn_end", ok: false, at: now() });
+      this.setStatus(this.mustGet(threadId), "error");
+      return true;
+    }
     const turn = this.running.get(threadId);
     if (!turn) return false;
     turn.child.kill("SIGINT");
@@ -139,7 +184,30 @@ export class ThreadManager {
   }
 
   isRunning(threadId: string): boolean {
-    return this.running.has(threadId) || this.checking.has(threadId);
+    return this.running.has(threadId) || this.checking.has(threadId) || this.isWaiting(threadId);
+  }
+
+  /** Its message is in, and its turn starts when an agent of its repository is free. */
+  isWaiting(threadId: string): boolean {
+    return this.waiting.some((w) => w.threadId === threadId);
+  }
+
+  /** A person stopped all agents: nothing starts until they resume. Kept across a restart. */
+  get halted(): boolean {
+    return this.stopped;
+  }
+
+  /** Stops every agent, its checks and what waits, and keeps anything from starting; returns how many were stopped. */
+  haltAll(): number {
+    this.stopped = true;
+    setHalted(this.store, true);
+    const ids = [...new Set([...this.waiting.map((w) => w.threadId), ...this.checking.keys(), ...this.running.keys()])];
+    return ids.filter((id) => this.stop(id)).length;
+  }
+
+  resume(): void {
+    this.stopped = false;
+    setHalted(this.store, false);
   }
 
   diff(threadId: string): Diff {
@@ -218,6 +286,42 @@ export class ThreadManager {
     t.status = status;
     this.store.save(t);
     this.events.emit(t.id, { type: "status", status, at: now() });
+    if (status !== "running") this.drain();
+  }
+
+  /** Why no work may start in a repository now: all agents are stopped, or the day's budget is spent. */
+  private refusal(projectId: string): Error | null {
+    if (this.stopped) return new HaltedError("all agents are stopped: resume Garry first");
+    return overBudget(this.store, projectId);
+  }
+
+  private settingsOr(projectId: string) {
+    try {
+      return this.store.settings(projectId);
+    } catch {
+      return null;
+    }
+  }
+
+  /** As many agents work in the repository as its settings allow. */
+  private full(projectId: string): boolean {
+    const max = this.settingsOr(projectId)?.maxAgents ?? 0;
+    if (!max) return false;
+    const busy = [...this.running.keys(), ...this.checking.keys()].filter((id) => this.store.get(id)?.projectId === projectId).length;
+    return busy >= max;
+  }
+
+  /** An agent is free again: the turns that waited for one start, oldest first. */
+  private drain(): void {
+    for (let i = 0; i < this.waiting.length;) {
+      const w = this.waiting[i];
+      const t = this.store.get(w.threadId);
+      if (t && this.full(t.projectId)) i++;
+      else {
+        this.waiting.splice(i, 1);
+        if (t) this.start(t, w.text);
+      }
+    }
   }
 
   /** A broken layer or registry never keeps an agent from working: it runs with Garry's rules alone. */

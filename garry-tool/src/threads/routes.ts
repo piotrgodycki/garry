@@ -1,9 +1,13 @@
-import { PushError, FileSizeError, GateError } from "./manager.js";
 import { CreateRepoError, createRepo, proposeRepo } from "../github/create-repo.js";
 import { githubToken } from "../github/env.js";
 import { remoteSlug } from "./git.js";
 
 const SSE_HEADERS = { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive", ...CORS };
+
+const statusOf = (e: unknown): number | undefined => {
+  const s = (e as { status?: unknown } | null)?.status;
+  return typeof s === "number" && s >= 400 && s < 500 ? s : undefined;
+};
 
 const remoteOf = (path: string) => {
   const s = remoteSlug(path);
@@ -22,7 +26,8 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
   if (!path.startsWith("/api/projects") && !path.startsWith("/api/threads")) return false;
   const store = threads.store;
   const m = req.method ?? "GET";
-  const fail = (e: unknown, code = 400) => json(res, code, { error: String((e as Error).message ?? e) });
+  // an error that knows its status (a spent budget, stopped agents) answers with it
+  const fail = (e: unknown, code = 400) => json(res, statusOf(e) ?? code, { error: String((e as Error).message ?? e) });
 
   if (path === "/api/projects") {
     if (m === "GET") return json(res, 200, { projects: repos() });
@@ -95,7 +100,7 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
         json(res, 200, {
           threads: list.map((t) => {
             const running = threads.isRunning(t.id);
-            const now = threadState(t, store.events(t.id), running);
+            const now = threadState(t, store.events(t.id), running, threads.isWaiting(t.id));
             return { ...t, running, attention: now?.state ?? null, activity: now?.detail ?? null };
           }),
         }),
@@ -178,17 +183,7 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
       return json(res, 200, { ok: true });
     }
   } catch (e) {
-    return (
-      fail(
-        e,
-        e instanceof PushError || e instanceof FileSizeError || e instanceof GateError || e instanceof CreateRepoError
-          ? e.status
-          : /still working|wait for the agent/.test(String(e))
-            ? 409
-            : 400,
-      ),
-      true
-    );
+    return (fail(e, statusOf(e) !== undefined ? statusOf(e) : /still working|wait for the agent/.test(String(e)) ? 409 : 400), true);
   }
   return json(res, 405, { error: "method not allowed" });
 };

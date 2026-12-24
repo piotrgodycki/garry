@@ -147,6 +147,51 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
         />
         <span className={styles.meta}>After that the work waits for you, with what the checks printed. 0 asks you at once.</span>
       </label>
+      <label className={styles.field}>
+        <span className="fieldLabel">Longest turn, in minutes</span>
+        <input
+          className="input"
+          type="number"
+          min={0}
+          max={240}
+          disabled={readOnly}
+          aria-label="longest turn in minutes"
+          value={draft.turnMinutes ?? 30}
+          onChange={(e) => set({ turnMinutes: Number(e.target.value) })}
+        />
+        <span className={styles.meta}>A turn that takes longer is stopped and waits for you. 0 is no limit.</span>
+      </label>
+      <label className={styles.field}>
+        <span className="fieldLabel">Agents at work at once</span>
+        <input
+          className="input"
+          type="number"
+          min={0}
+          max={20}
+          disabled={readOnly}
+          aria-label="agents at work at once"
+          value={draft.maxAgents ?? 3}
+          onChange={(e) => set({ maxAgents: Number(e.target.value) })}
+        />
+        <span className={styles.meta}>In this repository. More work waits for a free agent. 0 is no limit.</span>
+      </label>
+      <label className={styles.field}>
+        <span className="fieldLabel">Budget for a day, in dollars</span>
+        <input
+          className="input"
+          type="number"
+          min={0}
+          step={1}
+          disabled={readOnly}
+          aria-label="budget for a day in dollars"
+          value={draft.dailyBudgetUsd ?? 0}
+          onChange={(e) => set({ dailyBudgetUsd: Number(e.target.value) })}
+        />
+        <span className={styles.meta}>
+          Counted from what Claude Code reports for each turn (on a Claude plan that is an estimate, not a bill). Once spent, no new turn starts today. 0 is no
+          budget.
+        </span>
+      </label>
       <div className={styles.row}>
         {!readOnly && (
           <button className="btn btnPrimary" disabled={!changed || busy} onClick={() => void save()}>

@@ -359,6 +359,8 @@ export interface GarryStatus {
   state: "idle" | "working" | "needs-you" | "done";
   counts: { needsYou: number; working: number; done: number };
   items: GarryStatusItem[];
+  /** a person stopped all agents; nothing starts until they resume */
+  halted?: boolean;
 }
 
 export type LiveState = "work" | "wait" | "fail" | "done";
@@ -398,6 +400,8 @@ export interface LiveView {
   lanes: LiveLane[];
   needsYou: LiveAsk[];
   spentToday: number;
+  /** a person stopped all agents; nothing starts until they resume */
+  halted?: boolean;
 }
 
 export interface GarryMessage {
@@ -518,6 +522,12 @@ export interface ProjectSettings {
   gate: string;
   /** how many times a red result goes back to the agent before a person is asked */
   gateRetries: number;
+  /** a turn that takes longer is stopped; 0 is no limit */
+  turnMinutes: number;
+  /** agents at work in this repository at once; 0 is no limit */
+  maxAgents: number;
+  /** dollars a day, as Claude Code reports them; 0 is no budget */
+  dailyBudgetUsd: number;
 }
 
 export interface PushPreview {

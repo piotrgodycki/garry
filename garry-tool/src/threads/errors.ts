@@ -8,6 +8,16 @@ export class GateError extends Error {
   readonly status = 412;
 }
 
+/** Work refused because the project spent its budget for the day. */
+export class BudgetError extends Error {
+  readonly status = 402;
+}
+
+/** Work refused because a person stopped all agents; nothing starts until they resume. */
+export class HaltedError extends Error {
+  readonly status = 423;
+}
+
 /** A push that waits for a person's yes (428), or that the project's settings refuse (403). */
 export class PushError extends Error {
   constructor(

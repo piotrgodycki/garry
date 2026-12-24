@@ -110,6 +110,26 @@ const COMMANDS: (CommandInfo & { run: Run })[] = [
     },
   },
   {
+    name: "stopall",
+    args: "",
+    help: "Stops every agent and keeps any from starting until /resume",
+    run: (_args, ctx) => {
+      const n = ctx.threads.haltAll();
+      return { message: `Stopped ${n} agent${n === 1 ? "" : "s"}. Nothing starts until you /resume.` };
+    },
+  },
+  {
+    name: "resume",
+    args: "",
+    help: "Lets agents work again after /stopall",
+    run: (_args, ctx) => {
+      if (!ctx.threads.halted) return { message: "Garry is not stopped." };
+      ctx.threads.resume();
+      ctx.queue.kick();
+      return { message: "Agents may work again." };
+    },
+  },
+  {
     name: "help",
     args: "",
     help: "The commands you can type after a slash",

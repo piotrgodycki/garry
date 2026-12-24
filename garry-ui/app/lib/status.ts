@@ -34,3 +34,6 @@ export function useGarryStatus(): GarryStatus | null {
   }, []);
   return status;
 }
+
+/** Reads the status again at once, for whoever just changed it (stopping or resuming the agents). */
+export const refreshGarryStatus = (): Promise<void> => poll();
