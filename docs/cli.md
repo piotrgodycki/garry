@@ -83,7 +83,12 @@ feature on an idea) and the phone (New feature) do the same through
 
 Reads `features/<featId>`, works out the delegation order (contract first),
 composes the stages from the skills manifest and resolves the agent and model per
-stage. Prints every task; calls no model yet.
+stage. By default it prints every task and calls no model. `--live` hands each
+task to Claude Code and stops for your yes at the gates (after the spec, before
+a contract change is built on, before integrating): answer with
+`garry feature <id> --approve <gate>` or `--decline <gate> --note "<why>"`, and
+run `--live` again to go on after a question or a failure. The dashboard shows
+and answers the same run.
 
 ```bash
 pnpm garry feature FEAT-123

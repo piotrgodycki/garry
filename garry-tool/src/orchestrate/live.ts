@@ -1,6 +1,8 @@
+import type { ChildProcess } from "node:child_process";
 import { runTurn } from "../threads/agent.js";
 import type { ThreadEvent } from "../threads/store.js";
-import { describe, type Delegate, type Task } from "./delegate.js";
+import { describe, type Delegate, type Task, type TaskResult } from "./delegate.js";
+import { turnOutcome } from "../status/outcome.js";
 import type { Plan } from "./plan.js";
 
 /**
@@ -42,14 +44,25 @@ function line(e: ThreadEvent): string | null {
 }
 
 export class LiveDelegate implements Delegate {
+  private child: ChildProcess | null = null;
+
   constructor(private readonly opts: LiveDelegateOptions) {}
 
-  async run(task: Task): Promise<void> {
-    const log = this.opts.log ?? console.log;
+  stop(): void {
+    this.child?.kill("SIGTERM");
+  }
+
+  async run(task: Task, into?: (line: string) => void): Promise<TaskResult> {
+    const out = this.opts.log ?? console.log;
+    const log = (l: string) => {
+      into?.(l);
+      out(l);
+    };
     const who = task.scope === "service" ? (task.service ?? "service") : "supervisor";
     if (task.scope === "service" && !task.repo)
       throw new Error(`[${task.stage}] ${who} has no worktree: make the workspace first (garry ws create ${this.opts.feature.id})`);
     log(describe(task));
+    let said = "";
     const turn = runTurn(
       {
         cwd: task.scope === "service" ? task.repo! : this.opts.globalCwd,
@@ -57,13 +70,20 @@ export class LiveDelegate implements Delegate {
         sessionId: null,
         model: task.model,
         addDirs: task.skillDirs,
+        // a review reads and reports; it is given no way to edit
+        role: task.stage === "review" ? "reviewer" : undefined,
       },
       (e) => {
+        if (e.type === "text") said = e.text;
         const l = line(e);
         if (l) log(l);
       },
     );
+    this.child = turn.child;
     const { ok } = await turn.done;
+    this.child = null;
     if (!ok) throw new Error(`[${task.stage}] ${who} failed; the stages after it did not run`);
+    const end = turnOutcome(said);
+    return end.kind === "ask" || end.kind === "approve" ? { outcome: end.kind, said: end.detail } : { outcome: "done", said };
   }
 }

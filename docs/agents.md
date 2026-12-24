@@ -141,6 +141,6 @@ Rules behind the graph:
 - A chain started with `after` treats that existing thread as its first step and starts once it is done.
 - `needs-you` stops a pair or a chain until the human acts: answering in the thread, adding a step, or stopping it.
 
-## Not wired to agents yet
+## The feature pipeline
 
-`garry feature <FEAT-id>` builds the SDLC plan and orders services producers first (`delegationOrder` in [`orchestrate/graph.ts`](../garry-tool/src/orchestrate/graph.ts)), but it runs that plan with `DryRunDelegate` ([`orchestrate/delegate.ts`](../garry-tool/src/orchestrate/delegate.ts)), which only prints each task. No model is called, and it does not go through `ThreadManager`.
+`garry feature <FEAT-id>` builds the SDLC plan and orders services producers first (`delegationOrder` in [`orchestrate/graph.ts`](../garry-tool/src/orchestrate/graph.ts)). By default it only prints each task (`DryRunDelegate`). With `--live`, or **Run with agents** on the feature's page, `PipelineRuns` ([`orchestrate/run.ts`](../garry-tool/src/orchestrate/run.ts)) runs each task as one turn of Claude Code through `LiveDelegate` and stops at the gates for a person. These turns use `runTurn` directly, with the same permissions and clean environment as Build, but they do not go through `ThreadManager`: a project's checks, limits and autonomy level apply to Build only. **Stop all** ends them too.

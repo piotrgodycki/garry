@@ -10,8 +10,17 @@ export interface Task {
   skillDirs?: string[];
 }
 
+/** How a task's turn ended: done, or waiting on a person with a question or a request for a yes. */
+export interface TaskResult {
+  outcome: "done" | "ask" | "approve";
+  said: string;
+}
+
 export interface Delegate {
-  run(task: Task): Promise<void> | void;
+  /** nothing returned counts as done; a thrown error fails the task */
+  run(task: Task, log?: (line: string) => void): Promise<TaskResult | void> | TaskResult | void;
+  /** ends the task that runs now, if any */
+  stop?(): void;
 }
 
 export function describe(task: Task): string {

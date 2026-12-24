@@ -24,6 +24,21 @@ export interface Plan {
   tasks: Task[];
 }
 
+export type GateId = "spec" | "contracts" | "integrate";
+
+/** A feature's run with agents: where it stands, and the gates a person answers. */
+export interface PipelineRun {
+  featureId: string;
+  status: "running" | "gate" | "needs-you" | "done";
+  /** the gate the run waits at */
+  gate?: GateId;
+  tasks: { stage: string; service?: string; status: "waiting" | "running" | "done" | "needs-you" | "failed"; said?: string }[];
+  gates: { id: GateId; before: number; stage: string; title: string; status: "waiting" | "approved" | "declined"; note?: string; at?: string }[];
+  log: { task: number; text: string; at: string }[];
+  startedAt: string;
+  updatedAt: string;
+}
+
 export interface LogEntry {
   index: number;
   stage: string;

@@ -1,4 +1,6 @@
 import type {
+  GateId,
+  PipelineRun,
   ArchIssue,
   ArchSuggestion,
   Architecture,
@@ -38,6 +40,13 @@ export class RegistryClient extends HttpClient {
   removeFeature = (id: string) => this.request<{ ok: true }>(`/api/features/${encodeURIComponent(id)}`, { method: "DELETE" });
   plan = (id: string) => this.request<Plan>(`/api/features/${encodeURIComponent(id)}/plan`);
   pullRequests = (id: string) => this.request<{ prs: PullRequest[] }>(`/api/features/${encodeURIComponent(id)}/prs`).then((r) => r.prs);
+  /** The feature's run with agents, if it has one. */
+  featureRun = (id: string) => this.request<{ run: PipelineRun | null; running: boolean }>(`/api/features/${encodeURIComponent(id)}/run`);
+  /** Starts the run, or goes on after a question or a failure. It stops at each gate. Needs the feature's workspace. */
+  startFeatureRun = (id: string) => this.post<{ run: PipelineRun; running: boolean }>(`/api/features/${encodeURIComponent(id)}/run`, {});
+  /** A yes or a no at the gate the run waits at. */
+  decideGate = (id: string, gate: GateId, approve: boolean, note?: string) =>
+    this.post<{ run: PipelineRun }>(`/api/features/${encodeURIComponent(id)}/gates/${gate}`, { approve, ...(note ? { note } : {}) });
   registry = () => this.request<Registry>("/api/registry");
   architecture = (board = "") => this.request<ArchitectureState>(`/api/architecture${board ? `?board=${encodeURIComponent(board)}` : ""}`);
   saveArchitecture = (a: Architecture, board = "") =>

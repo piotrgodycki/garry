@@ -54,6 +54,7 @@
     "test:threads": "tsx src/threads/threads.selftest.ts",
     "test:gate": "tsx src/threads/gate.selftest.ts",
     "test:autonomy": "tsx src/garry/autonomy.selftest.ts",
+    "test:run": "tsx src/orchestrate/run.selftest.ts",
     "real-agent": "tsx src/threads/real-agent.check.ts",
     "test:isolation": "tsx src/threads/isolation.selftest.ts",
     "test:limits": "tsx src/threads/limits.selftest.ts",

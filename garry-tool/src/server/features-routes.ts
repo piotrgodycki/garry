@@ -1,41 +1,24 @@
 import type { ServerResponse } from "node:http";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { buildPlan, listFeatures, loadFeature } from "../orchestrate/plan.js";
 import { describe } from "../orchestrate/delegate.js";
 import { isKnownModel } from "../orchestrate/models.js";
 import { loadWorkspace } from "../workspace/workspace.js";
 import { listManifests } from "../sync/registryIO.js";
-import { FeatureError, createFeature, removeFeature, type FeatureInput } from "../registry/features.js";
+import { FeatureError, createFeature, removeFeature, setFeatureStatus, type FeatureInput } from "../registry/features.js";
 import { githubToken } from "../github/env.js";
 import { SDLC_STAGES } from "../registry/schema/schema.js";
 import { GitHub, parseSlug } from "../github/client.js";
 import { CORS, json, readBody } from "./http.js";
 import type { ServerConfig } from "./server.js";
 import type { RouteGroup } from "./context.js";
-
-/** Updates the status: field in a feature's frontmatter. Returns false if not found. */
-function setFeatureStatus(registry: string, id: string, status: string): boolean {
-  const dir = join(registry, "features");
-  if (!existsSync(dir)) return false;
-  for (const f of readdirSync(dir).filter((x) => x.endsWith(".md"))) {
-    const file = join(dir, f);
-    const src = readFileSync(file, "utf8");
-    const m = /^(---\r?\n[\s\S]*?\r?\n---)/.exec(src);
-    if (!m) continue;
-    const ids = /(?:^|\n)\s*id:\s*(\S+)/.exec(m[1]);
-    if (ids?.[1] !== id) continue;
-    const updated = m[1].replace(/(\n\s*status:\s*).*/, `$1${status}`);
-    writeFileSync(file, src.replace(m[1], updated));
-    return true;
-  }
-  return false;
-}
+import { gateBefore, runsOf } from "./run-routes.js";
 
 // In memory per service model overrides, keyed by feature id. Resets on restart.
 const serviceModels = new Map<string, Record<string, string>>();
 
-function worktrees(cfg: ServerConfig, id: string): Record<string, string> | undefined {
+export function worktrees(cfg: ServerConfig, id: string): Record<string, string> | undefined {
   if (!cfg.root) return undefined;
   const dir = resolve(cfg.root, id);
   if (!existsSync(join(dir, ".garry-workspace.json"))) return undefined;
@@ -45,7 +28,7 @@ function worktrees(cfg: ServerConfig, id: string): Record<string, string> | unde
   return map;
 }
 
-function planFor(cfg: ServerConfig, id: string) {
+export function planFor(cfg: ServerConfig, id: string) {
   return buildPlan({
     registry: cfg.registry,
     skillsRoot: cfg.skills,
@@ -137,7 +120,8 @@ function streamPlan(res: ServerResponse, cfg: ServerConfig, id: string): void {
     connection: "keep-alive",
     ...CORS,
   });
-  res.write(`event: feature\ndata: ${JSON.stringify({ id: plan.feature.id, title: plan.feature.title, order: plan.order })}\n\n`);
+  // a preview of the plan: nothing is run and no model is called
+  res.write(`event: feature\ndata: ${JSON.stringify({ id: plan.feature.id, title: plan.feature.title, order: plan.order, preview: true })}\n\n`);
 
   let ti = 0;
   const runTask = () => {
@@ -198,6 +182,9 @@ export const featureRoutes: RouteGroup = async (req, res, path, ctx) => {
     // written into the frontmatter as is, so only a stage's name
     const status = String(((await readBody(req)) as { status?: unknown }).status ?? "");
     if (!(SDLC_STAGES as readonly string[]).includes(status)) return json(res, 400, { error: `status: one of ${SDLC_STAGES.join(", ")}` });
+    // a run with agents moves the status itself; by hand it cannot pass a gate nobody approved
+    const gate = gateBefore(runsOf(cfg, ctx.services.threads).get(id), status);
+    if (gate) return json(res, 409, { error: `the ${gate} gate of this feature's run has not been approved` });
     if (!setFeatureStatus(cfg.registry, id, status)) return json(res, 404, { error: `feature ${id} not found` });
     return json(res, 200, { ok: true, id, status });
   }

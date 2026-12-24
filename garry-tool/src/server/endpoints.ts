@@ -22,6 +22,7 @@ export const ENDPOINTS = [
   "POST /api/features {title, goal?, services?, contractChanges?}",
   "DELETE /api/features/:id (this machine only)",
   "GET /api/features/:id/plan",
+  "GET /api/features/:id/run, POST /api/features/:id/run (start or go on; needs the workspace), POST /api/features/:id/gates/:gate {approve, note?}",
   "GET /api/features/:id/stream (SSE)",
   "GET /api/features/:id/prs",
   "GET /api/service-kinds",
