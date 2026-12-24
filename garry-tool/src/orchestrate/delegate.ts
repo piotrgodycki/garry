@@ -6,6 +6,8 @@ export interface Task {
   agent: string;
   model: string;
   skills: string[];
+  /** folders holding the SKILL.md of each skill that has one, for the agent to read */
+  skillDirs?: string[];
 }
 
 export interface Delegate {

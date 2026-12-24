@@ -55,7 +55,7 @@ the stages fit together is in
 ## Status
 
 Garry composes the full pipeline today; the agents do not call a model yet, so
-`garry feature` is a dry run. The executor on the Claude Agent SDK is the next phase.
+`garry feature` is a dry run by default; `garry feature --live` hands each task to Claude Code in the registry or the service's worktree.
 
 Every release is published from CI with npm provenance.
 

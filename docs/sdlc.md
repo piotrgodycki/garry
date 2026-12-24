@@ -5,10 +5,10 @@ each stage, and what you do as the human in the loop. For the commands
 themselves see [cli.md](./cli.md).
 
 > **Status today.** Garry composes the full pipeline (stages, skills, agents,
-> models, delegation order) and shows it in the CLI and in the dashboard, but the
-> agents do not call a model yet: `garry feature` is a dry run and the dashboard
-> replays the plan as a simulation. The live executor on the Claude Agent SDK is
-> the next phase. Everything below marked *planned* is designed, not built.
+> models, delegation order) and shows it in the CLI and in the dashboard.
+> `garry feature` is a dry run by default; `garry feature --live` hands each task
+> to Claude Code (one turn per task, in the registry or the service's worktree).
+> The dashboard still replays the plan as a simulation. Everything below marked *planned* is designed, not built.
 
 ## The idea in one paragraph
 
@@ -171,6 +171,6 @@ push while the pull request is in review. Details in the
 | Workspaces (worktrees), contract sync, draft pull requests | built |
 | Dashboard and live view of the plan | built (simulated stream) |
 | Screenshots on pull requests | built |
-| Agents that call a model and write code | planned (Claude Agent SDK executor) |
+| Agents that call a model and write code | built from the CLI (`garry feature --live`, Claude Code); the dashboard still simulates |
 | Local skills: install your own from the Skills page or `garry skills add` | built |
 | `garry doctor` | planned |
