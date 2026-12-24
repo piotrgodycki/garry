@@ -19,6 +19,10 @@ if (process.env.GARRY_FAKE_ARGS) {
       system: args[args.indexOf("--append-system-prompt") + 1],
       dirs,
       model: args.includes("--model") ? args[args.indexOf("--model") + 1] : null,
+      allowed: (args[args.indexOf("--allowedTools") + 1] ?? "").split(","),
+      disallowed: (args[args.indexOf("--disallowedTools") + 1] ?? "").split(","),
+      mode: args[args.indexOf("--permission-mode") + 1],
+      env: Object.keys(process.env).filter((k) => /TOKEN|API_KEY/.test(k)),
       cwd: process.cwd(),
     }) + "\n",
   );
