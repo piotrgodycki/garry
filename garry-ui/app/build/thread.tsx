@@ -11,7 +11,12 @@ import NextAgent from "./NextAgent";
 function EventRow({ e }: { e: ThreadEvent }) {
   switch (e.type) {
     case "user":
-      return <div className={`${styles.ev} ${styles.evUser}`}>{e.text}</div>;
+      // what Garry sent back by itself is already shown as the red checks above it
+      return e.auto ? (
+        <div className={`${styles.ev} ${styles.evEnd}`}>Sent back to the agent to fix</div>
+      ) : (
+        <div className={`${styles.ev} ${styles.evUser}`}>{e.text}</div>
+      );
     case "text":
       return <div className={styles.ev}>{e.text}</div>;
     case "tool":
@@ -27,6 +32,15 @@ function EventRow({ e }: { e: ThreadEvent }) {
         <div className={`${styles.ev} ${styles.evEnd}`}>
           {e.ok ? "Turn done" : "Turn stopped"}
           {e.costUsd ? ` · $${e.costUsd.toFixed(3)}` : ""}
+        </div>
+      );
+    case "gate":
+      return e.ok ? (
+        <div className={`${styles.ev} ${styles.evEnd}`}>Checks passed · {e.seconds} s</div>
+      ) : (
+        <div className={`${styles.ev} ${styles.evTool} ${styles.evBad}`}>
+          <b>Checks failed</b> · {e.seconds} s{"\n"}
+          {e.output}
         </div>
       );
     case "git":
@@ -143,6 +157,8 @@ export default function ThreadView() {
   }
   const running = thread.status === "running";
   const changed = diff?.files.length ?? 0;
+  // the latest result of the project's checks: a commit over red ones is a person's explicit choice
+  const red = events.findLast((e) => e.type === "gate")?.ok === false;
   return (
     <main className="page">
       <PageHeader
@@ -237,11 +253,11 @@ export default function ThreadView() {
                 />
                 <div className={styles.row}>
                   <button
-                    className="btn btnPrimary"
+                    className={red ? "btn btnDanger" : "btn btnPrimary"}
                     disabled={running || busy || !diff?.uncommitted}
-                    onClick={() => void act(() => client.commitThread(id, commitMsg), "commit these changes")}
+                    onClick={() => void act(() => client.commitThread(id, commitMsg, red), red ? "commit although the checks are red" : "commit these changes")}
                   >
-                    Commit
+                    {red ? "Commit anyway (checks are red)" : "Commit"}
                   </button>
                   <button
                     className="btn btnGhost"
