@@ -13,6 +13,15 @@ export const SkillEntrySchema = z.object({
   inputs: z.array(z.string()).default([]),
   outputs: z.array(z.string()).default([]),
   dependsOn: z.array(z.string()).default([]),
+  /** a skill copied from another repository: where from, at which commit, and the hash of the copy */
+  pin: z
+    .object({
+      repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
+      commit: z.string().regex(/^[0-9a-f]{40}$/),
+      path: z.string(),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .optional(),
 });
 export type SkillEntry = z.infer<typeof SkillEntrySchema>;
 

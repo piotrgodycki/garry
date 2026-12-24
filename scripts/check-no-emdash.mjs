@@ -8,7 +8,8 @@ const FORBIDDEN = [0x2012, 0x2013, 0x2014, 0x2015].map((c) => String.fromCodePoi
 const forbiddenRe = new RegExp(`[${FORBIDDEN.join("")}]`);
 
 const ALLOWED_EXT = /\.(md|mdx|ts|tsx|js|mjs|cjs|json|yml|yaml)$/;
-const SKIP = /(^|\/)(package-lock\.json)$|(^|\/)(node_modules|dist)\//;
+// skills/pinned holds copies of another repository's files, byte for byte (their hash is in the manifest)
+const SKIP = /(^|\/)(package-lock\.json)$|(^|\/)(node_modules|dist)\/|(^|\/)skills\/pinned\//;
 
 const files = execSync("git ls-files", { encoding: "utf8" })
   .split("\n")

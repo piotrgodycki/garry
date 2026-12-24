@@ -1,4 +1,4 @@
-import { wireAgentModel } from "./agent-model.js";
+import { wireAgentModel, wireRoleSkills } from "./agent-model.js";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { GarryQueue } from "../garry/queue.js";
 import { queueRoutes } from "../garry/routes.js";
@@ -62,6 +62,7 @@ export function createGarryServer(cfg: ServerConfig, devices = new DeviceStore()
   const threads = (cfg.threads ??= new ThreadManager());
   wireAgentContext(cfg, threads);
   wireAgentModel(cfg, threads);
+  wireRoleSkills(cfg, threads);
   const services: Services = {
     threads,
     queue: (cfg.queue ??= new GarryQueue(threads)),

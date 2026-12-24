@@ -68,3 +68,5 @@ Projects are git repositories on that computer: `garry serve` adds the one it
 starts in, the desktop app adds the folder you open, and `garry repos add
 <path>` adds others. Your phone can start and steer work once it is paired, but
 only this computer can add folders, open and edit files, or discard work.
+
+What stands between an agent's change and your repository (the checks, the reviewer and its skills, the gates, the limits) is in [Quality](./quality.md).
