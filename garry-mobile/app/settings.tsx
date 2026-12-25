@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useConnection } from "../lib/connection";
-import { Body, Button, Card, Label } from "../lib/ui";
+import { GarryLogo } from "../lib/GarryMark";
+import { Body, Button, Card, Label, Title } from "../lib/ui";
 import { biometricsSupported } from "../lib/biometrics";
 import { usePalette } from "../lib/theme";
 import { disablePush, enablePush, pushWanted } from "../lib/push";
@@ -31,6 +32,7 @@ export default function Settings() {
   };
   return (
     <ScrollView contentContainerStyle={s.page}>
+      <GarryLogo size={52} />
       <Card>
         <Label>Server</Label>
         <Body>{connection?.baseUrl ?? "Not connected"}</Body>
@@ -39,8 +41,8 @@ export default function Settings() {
       </Card>
       <Card>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Label>Notifications</Label>
-          <Switch value={push} onValueChange={(on) => void togglePush(on)} trackColor={{ true: p.text }} />
+          <Title>Notifications</Title>
+          <Switch value={push} onValueChange={(on) => void togglePush(on)} trackColor={{ true: p.done }} />
         </View>
         <Body muted>
           When work needs you (a question, or it stopped) or is ready for review, even with Garry closed. They go through Expo&apos;s push service; your
@@ -51,8 +53,8 @@ export default function Settings() {
       {biometricsSupported && (
         <Card>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Label>Require Face ID</Label>
-            <Switch value={biometrics} onValueChange={(on) => void setBiometrics(on)} trackColor={{ true: p.text }} />
+            <Title>Require Face ID</Title>
+            <Switch value={biometrics} onValueChange={(on) => void setBiometrics(on)} trackColor={{ true: p.done }} />
           </View>
           <Body muted>Face ID unlocks Garry, guards its key to your computer, and confirms new work, commits and pull requests.</Body>
         </Card>
@@ -75,4 +77,4 @@ export default function Settings() {
   );
 }
 
-const s = StyleSheet.create({ page: { padding: 16, gap: 12 } });
+const s = StyleSheet.create({ page: { padding: 16, paddingBottom: 32, gap: 12, width: "100%", maxWidth: 720, alignSelf: "center" } });

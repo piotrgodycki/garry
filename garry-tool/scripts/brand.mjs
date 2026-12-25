@@ -3,9 +3,9 @@
  * Garry's brand files, all drawn from the worm geometry in garry-ui/app/GarryMark.tsx.
  *
  *   node garry-tool/scripts/brand.mjs           write them all
- *   node garry-tool/scripts/brand.mjs --check   fail if a committed SVG differs (CI)
+ *   node garry-tool/scripts/brand.mjs --check   fail if a committed SVG or the iPhone app's mark differs (CI)
  *
- * --check compares the SVGs only, since the PNG icons are rendered from them with Chromium.
+ * --check compares those only, since the PNG icons are rendered from them with Chromium.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -75,13 +75,15 @@ ${plate}
 `;
 };
 
-const SVGS = {
+const DRAWINGS = {
   "assets/garry-mark.svg": mark(),
   "assets/garry-logo.svg": logo("light"),
   "assets/garry-logo-dark.svg": logo("dark"),
   "garry-ui/public/garry-mark.svg": mark(),
   "garry-ui/public/garry-logo.svg": logo("light"),
   "garry-ui/public/icon.svg": favicon(),
+  // the iPhone app draws the mark itself, so it gets the geometry and the colours instead of a picture
+  "garry-mobile/assets/mark.json": `${JSON.stringify({ main: MAIN, tail: TAIL, center: CENTER, clitellum: CLITELLUM, colors: COLORS })}\n`,
 };
 const PNGS = {
   "garry-desktop/build/icon.png": appIcon("mac"),
@@ -89,7 +91,7 @@ const PNGS = {
 };
 
 if (process.argv.includes("--check")) {
-  const stale = Object.entries(SVGS).filter(([path, svg]) => {
+  const stale = Object.entries(DRAWINGS).filter(([path, svg]) => {
     try {
       return readFileSync(join(root, path), "utf8") !== svg;
     } catch {
@@ -100,11 +102,11 @@ if (process.argv.includes("--check")) {
     console.error(`These brand files are not drawn from GarryMark.tsx; run node garry-tool/scripts/brand.mjs:\n  ${stale.map(([p]) => p).join("\n  ")}`);
     process.exit(1);
   }
-  console.log(`ok   all ${Object.keys(SVGS).length} brand SVGs match the mark in GarryMark.tsx`);
+  console.log(`ok   all ${Object.keys(DRAWINGS).length} brand drawings match the mark in GarryMark.tsx`);
   process.exit(0);
 }
 
-for (const [path, svg] of Object.entries(SVGS)) {
+for (const [path, svg] of Object.entries(DRAWINGS)) {
   writeFileSync(join(root, path), svg);
   console.log(`wrote ${path}`);
 }

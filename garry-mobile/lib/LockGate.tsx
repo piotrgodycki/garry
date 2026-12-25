@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useConnection } from "./connection";
 import { biometricLabel } from "./biometrics";
+import { GarryMark } from "./GarryMark";
 import { usePalette } from "./theme";
 import { Body, Button, Title } from "./ui";
-import icon from "../assets/icon.png";
 
 /** Hides everything while locked (iOS, Face ID on) and covers the screen in the app switcher. */
 export function LockGate({ children }: { children: ReactNode }) {
@@ -17,7 +17,7 @@ export function LockGate({ children }: { children: ReactNode }) {
   if (locked) {
     return (
       <View style={[s.fill, s.center, { backgroundColor: p.bg }]}>
-        <Image source={icon} style={s.icon} accessibilityIgnoresInvertColors />
+        <GarryMark size={104} />
         <Title style={{ fontSize: 22 }}>Garry is locked</Title>
         <Body muted>Unlock with {method} to see your work.</Body>
         <View style={{ alignSelf: "stretch" }}>
@@ -31,7 +31,7 @@ export function LockGate({ children }: { children: ReactNode }) {
       {children}
       {covered && (
         <View style={[StyleSheet.absoluteFill, s.center, { backgroundColor: p.bg }]}>
-          <Image source={icon} style={s.icon} />
+          <GarryMark size={104} />
         </View>
       )}
     </View>
@@ -41,5 +41,4 @@ export function LockGate({ children }: { children: ReactNode }) {
 const s = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: "center", justifyContent: "center", gap: 14, padding: 32 },
-  icon: { width: 96, height: 96 },
 });
