@@ -64,6 +64,14 @@ expect(
 );
 expect("an unknown model is refused", status(() => saveProfile(registry, { name: "x", defaults: { agent: "garry-dev", model: "gpt-9" } })) === 400);
 
+const tier = (stage: string) => DEFAULT_PROFILE.stages[stage]?.model ?? "";
+expect(
+  "by default the thinking goes to Opus, the code and its review to Sonnet, the tests to Haiku",
+  ["spec", "plan", "design"].every((x) => /opus/.test(tier(x))) &&
+    ["implement", "review", "integrate"].every((x) => tier(x) === SONNET) &&
+    tier("test") === HAIKU,
+  JSON.stringify(DEFAULT_PROFILE.stages),
+);
 expect(
   "the default routes to Claude 5",
   [DEFAULT_PROFILE.defaults, ...Object.values(DEFAULT_PROFILE.stages)].every((r) => r && MODELS.some((m) => m.id === r.model && !m.previous)),

@@ -24,7 +24,7 @@ process.env.CLAUDE_CODE_OAUTH_TOKEN = "the-plan";
 
 const { ThreadManager } = await import("./manager.js");
 const { ThreadStore } = await import("./store.js");
-const { applySettings, DEFAULT_SETTINGS } = await import("./settings.js");
+const { applySettings, DEFAULT_SETTINGS, defaultBilling } = await import("./settings.js");
 const { agentEnv } = await import("./agent.js");
 const { usage } = await import("./usage.js");
 const { threadState } = await import("../status/status.js");
@@ -63,8 +63,8 @@ const ends = (events: ThreadEvent[]) => events.filter((e) => e.type === "turn_en
 
 // --- the settings ---
 expect(
-  "nothing changes until a project asks: any billing, no stop on a turn, the model's own effort",
-  DEFAULT_SETTINGS.billing === "any" && DEFAULT_SETTINGS.turnBudgetUsd === 0 && DEFAULT_SETTINGS.effort === "",
+  "by default the Claude plan pays and nothing else, a turn stops at 2 dollars, and the effort is the model's own",
+  DEFAULT_SETTINGS.billing === "plan" && DEFAULT_SETTINGS.turnBudgetUsd === 2 && DEFAULT_SETTINGS.effort === "",
 );
 expect(
   "billing is any or plan",
@@ -99,11 +99,16 @@ const project = store.addProject(repo);
 const threads = new ThreadManager(store);
 threads.model = (t) => (t.role === "reviewer" ? "claude-opus-5-5" : "claude-sonnet-5-5");
 
-// --- a turn as it was ---
+// --- a repository that asked for the API: a server someone deployed, with a key of its own ---
+expect(
+  "the API is asked for by name, per repository or with GARRY_BILLING=any for a whole server",
+  defaultBilling({ GARRY_BILLING: "any" }) === "any" && defaultBilling({}) === "plan" && defaultBilling({ GARRY_BILLING: "nonsense" }) === "plan",
+);
+store.saveSettings(project.id, { billing: "any", turnBudgetUsd: 0 });
 const a = threads.create(project.id, "add a line");
 await until(() => !threads.isRunning(a.id));
 expect(
-  "by default the key reaches the agent and no cost flags are passed",
+  "then the key reaches the agent, and with no stop set no cost flags are passed",
   started()[0].env.includes("ANTHROPIC_API_KEY") && started()[0].budget === null && started()[0].effort === null,
 );
 expect("the turn records that the API was billed", ends(store.events(a.id))[0]?.billed === "api", JSON.stringify(ends(store.events(a.id))[0]));

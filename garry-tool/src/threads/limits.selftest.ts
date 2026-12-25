@@ -58,8 +58,8 @@ const idle = (id: string) => until(() => !threads.isRunning(id));
 
 // settings
 expect(
-  "defaults: 30 minutes a turn, 3 agents at once, no budget",
-  DEFAULT_SETTINGS.turnMinutes === 30 && DEFAULT_SETTINGS.maxAgents === 3 && DEFAULT_SETTINGS.dailyBudgetUsd === 0,
+  "defaults: 20 minutes a turn, 2 agents at once, 15 dollars a day",
+  DEFAULT_SETTINGS.turnMinutes === 20 && DEFAULT_SETTINGS.maxAgents === 2 && DEFAULT_SETTINGS.dailyBudgetUsd === 15,
 );
 const refuses = (input: unknown) => thrown(() => applySettings(DEFAULT_SETTINGS, input)) !== null;
 expect("a turn may take up to 240 minutes; 0 is no limit", refuses({ turnMinutes: 241 }) && refuses({ turnMinutes: -1 }) && !refuses({ turnMinutes: 0 }));
