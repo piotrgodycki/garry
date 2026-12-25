@@ -174,6 +174,7 @@ function gitignore(): string {
 dist/
 .env
 .env.*
+!.env.agents.example
 *.log
 .DS_Store
 `;

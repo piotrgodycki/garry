@@ -4,6 +4,7 @@ import { client } from "../lib/client";
 import styles from "./build.module.css";
 import GithubHome from "./GithubHome";
 import Usage from "./Usage";
+import AgentKeysPanel from "./AgentKeys";
 import Link from "../lib/router";
 
 const MODES: { id: ProjectSettings["push"]; label: string; hint: string }[] = [
@@ -164,6 +165,7 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
         </select>
         <span className={styles.meta}>The checks run code an agent has just changed. Without the network they must not need to download anything.</span>
       </label>
+      <AgentKeysPanel projectId={projectId} />
       <label className={styles.field}>
         <span className="fieldLabel">Longest turn, in minutes</span>
         <input

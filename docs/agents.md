@@ -43,9 +43,9 @@ There are four ways in, all over the local HTTP API (this computer, or a paired 
 - `runTurn` spawns `claude -p <prompt> --output-format stream-json --verbose` in the worktree (the binary can be replaced with `GARRY_CLAUDE_BIN`), with:
   - `--permission-mode acceptEdits` and `--allowedTools` limited to reading, editing and read-only git (`DEFAULT_ALLOWED_TOOLS`). Claude Code accepts edits only inside the folder it runs in, the worktree, and the folders added to it;
   - a reviewer gets `--permission-mode default`, no `Edit` or `Write` in `--allowedTools`, and `Edit`, `Write` and `NotebookEdit` in `--disallowedTools`: it reads and reports, it cannot change the code (`toolsFor` in [`threads/agent.ts`](../garry-tool/src/threads/agent.ts));
-  - `--disallowedTools` for `git push`, `gh pr` and `git remote`, so an agent can never publish, and for editing each skills folder it was given, so those stay read-only;
+  - `--disallowedTools` for `git push`, `gh pr` and `git remote`, so an agent can never publish, and for editing each skills folder it was given, so those stay read-only, and for reading `.env` files (`envRules`);
   - `--model` from the active routing profile: a reviewer runs on the model of the review stage, a writer or a chain step on the model of implement ([`server/agent-model.ts`](../garry-tool/src/server/agent-model.ts));
-  - an environment without tokens, keys and passwords (`agentEnv`): GitHub's, Garry's, a registry's or a cloud's. What Claude Code signs in with (`ANTHROPIC_*`, `CLAUDE_*`) passes;
+  - an environment without tokens, keys and passwords (`agentEnv`): GitHub's, Garry's, a registry's or a cloud's. What Claude Code signs in with (`ANTHROPIC_*`, `CLAUDE_*`) passes, and so do the repository's test keys from `.env.agents` ([`threads/agent-keys.ts`](../garry-tool/src/threads/agent-keys.ts));
   - `--append-system-prompt` with Garry's rules (stay in the worktree, do not commit or push, end with a summary and the line that says how the turn ended) followed by the agent context;
   - `--add-dir` for the folders of the skills it was given;
   - `--resume <sessionId>` on every follow-up, so a thread is one continuous conversation.

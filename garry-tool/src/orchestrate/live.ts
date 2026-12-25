@@ -3,6 +3,7 @@ import { runTurn } from "../threads/agent.js";
 import type { ThreadEvent, ThreadStore } from "../threads/store.js";
 import { gateFix, gateSummary, runGate, type GateRunner, type RunningGate } from "../threads/gate.js";
 import { git } from "../threads/git.js";
+import { agentKeys, gateAccess } from "../threads/agent-keys.js";
 import { projectFor, recordTurn } from "../threads/ledger.js";
 import { overBudget } from "../threads/limits.js";
 import { DEFAULT_SETTINGS } from "../threads/settings.js";
@@ -113,7 +114,7 @@ export class LiveDelegate implements Delegate {
       if (!command) return { outcome: "done", said: turn.said };
 
       log(`    checks: ${command}`);
-      this.checks = (this.opts.gate ?? runGate)({ cwd, command, baseSha, sandbox: settings?.gateSandbox });
+      this.checks = (this.opts.gate ?? runGate)({ cwd, command, baseSha, sandbox: settings?.gateSandbox, ...(project ? gateAccess(project.path) : {}) });
       const checked = await this.checks.done;
       this.checks = null;
       if (checked.ok) return { outcome: "done", said: turn.said };
@@ -144,6 +145,7 @@ export class LiveDelegate implements Delegate {
         planOnly: settings?.billing === "plan",
         maxBudgetUsd: settings?.turnBudgetUsd || undefined,
         effort: settings?.effort || undefined,
+        ...(project ? { repo: project.path, keys: agentKeys(project.path)?.keys } : {}),
       },
       (e) => {
         if (e.type === "text") result.said = e.text;

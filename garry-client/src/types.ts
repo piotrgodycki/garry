@@ -559,6 +559,15 @@ export interface ProjectSettings {
   effort: "" | "low" | "medium" | "high";
 }
 
+/** The test keys in a repository's .env.agents: names and warnings, never a value. */
+export interface AgentKeys {
+  exists: boolean;
+  /** what the agents and the checks are given */
+  names: string[];
+  refused: { name: string; why: string }[];
+  warnings: string[];
+}
+
 export interface ReviewDue {
   due: boolean;
   everyDays: number;

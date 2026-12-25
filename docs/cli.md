@@ -63,7 +63,7 @@ this repository (`pnpm ui`). `garry shots` needs Playwright as well
 | `garry pair` | pair a phone or another computer (QR code) |
 | `garry devices` | list or revoke paired devices |
 | `garry project` | Garry projects: `list`, `new`, `use`, `export`, `import` (one `.garry.json` file), `remove` |
-| `garry repos` | the repositories of the active project (`list`, `add <path>`, `remove <id or name>` (off the list, the folder stays), `import <owner/name>`, `settings <repo>`; `garry projects` is the old name) |
+| `garry repos` | the repositories of the active project (`list`, `add <path>`, `remove <id or name>` (off the list, the folder stays), `import <owner/name>`, `settings <repo>`, `keys <repo>` (its test keys for agents); `garry projects` is the old name) |
 | `garry github <sub>` | connect GitHub (`status`, `login [--token]`, `logout`, `repos [query]`) |
 | `garry shots <sub>` | screenshots for code review |
 | `garry qa` | does a change need a person to try it (label and checklist on the PR) |

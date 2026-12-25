@@ -12,6 +12,7 @@ import Illustrated from "../Illustrations";
 import NewJob from "./NewJob";
 import Jobs from "./Jobs";
 import ReviewDue from "./ReviewDue";
+import { AgentKeysNotice } from "./AgentKeys";
 import Repos from "./Repos";
 
 export default function Build() {
@@ -145,6 +146,7 @@ function Work({ task }: { task: string }) {
         </Illustrated>
       ) : (
         <>
+          <AgentKeysNotice projects={projects} />
           <ReviewDue projects={projects} />
           <div className={styles.layout}>
             <NewJob key={projects.map((p) => p.id).join()} projects={projects} task={task} onStarted={() => void load()} />

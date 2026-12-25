@@ -24,11 +24,15 @@
   work's folder, after an agent's turn. Only that computer can set the command
   (paired devices get 403). It runs the project's own code, including what the
   agent just wrote, with your user's rights and without a sandbox, so it gets
-  no GitHub token of Garry's in its environment.
+  no GitHub token of Garry's in its environment. A repository with test keys
+  (`.env.agents`) gives its checks those and no other secret, and its other `.env`
+  files are hidden from them where the system allows it; see
+  [Test keys for agents](./project-settings.md#test-keys-for-agents).
 - An agent is Claude Code run in the work's own copy of the repository. It accepts
   edits only there; the skills it was given are read-only, a reviewer cannot edit
   at all, and no agent can push. Its environment carries no tokens, keys or
-  passwords except what Claude Code signs in with. This is Claude Code's own
+  passwords except what Claude Code signs in with and the repository's test keys, and
+  it is refused reading `.env` files. This is Claude Code's own
   permission check, not a sandbox: `pnpm -C garry-tool real-agent` checks it
   against the real Claude Code. See [How agents work](./agents.md).
 - `garry serve` listens on `127.0.0.1` only. Phones and other computers connect after
