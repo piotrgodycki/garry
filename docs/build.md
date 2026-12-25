@@ -65,8 +65,12 @@ worktree and run read-only git commands; anything else it asks for is refused fo
 now (approving commands is the next step).
 
 Projects are git repositories on that computer: `garry serve` adds the one it
-starts in, the desktop app adds the folder you open, and `garry repos add
-<path>` adds others. Your phone can start and steer work once it is paired, but
+starts in, the desktop app adds the folder you open, and **Add a repository** on
+Build (or `garry repos add <path>`) adds any other folder by its path, or imports
+one from GitHub. **Remove** there (or `garry repos remove <name>`) takes a
+repository off the list and nothing else: the folder is not touched, the work
+Garry has for it is kept, and adding the folder again brings it back. A
+repository an agent is working in is not removed. Your phone can start and steer work once it is paired, but
 only this computer can add folders, open and edit files, or discard work.
 
 What stands between an agent's change and your repository (the checks, the reviewer and its skills, the gates, the limits) is in [Quality](./quality.md).

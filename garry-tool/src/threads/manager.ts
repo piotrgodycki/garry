@@ -1,14 +1,14 @@
 import { join } from "node:path";
 import { oversizedStaged, sizeMessage } from "../hooks/filesize.js";
 import { runTurn, type RunningTurn, type TurnOptions } from "./agent.js";
-import { ApprovalError, FileSizeError, GateError, HaltedError } from "./errors.js";
+import { ApprovalError, BusyError, FileSizeError, GateError, HaltedError } from "./errors.js";
 import { isHalted, overBudget, setHalted } from "./limits.js";
 import type { ProjectSettings } from "./settings.js";
 import { ThreadEvents } from "./events.js";
 import { gateFix, redGate, redInARow, runGate, type GateRunner, type RunningGate } from "./gate.js";
 import { addWorktree, commitAll, diff, git, removeWorktree, type Diff } from "./git.js";
 import { Publisher, type OpenPrRequest, type PushPreview } from "./publish.js";
-import { now, ThreadStore, type Thread, type ThreadEvent } from "./store.js";
+import { now, ThreadStore, type Project, type Thread, type ThreadEvent } from "./store.js";
 import { asksSomething } from "../status/status.js";
 import { turnOutcome } from "../status/outcome.js";
 
@@ -114,6 +114,19 @@ export class ThreadManager {
     });
     this.send(id, prompt);
     return this.store.get(id)!;
+  }
+
+  /**
+   * Takes a repository off Garry's list. Its folder is not touched, and the work Garry has
+   * for it (its copies, branches and conversations) is kept: adding the folder again brings it back.
+   */
+  forget(projectId: string): { project: Project; jobs: number } {
+    const project = this.store.project(projectId);
+    if (!project) throw new Error("unknown project");
+    const jobs = this.store.threads(projectId);
+    if (jobs.some((t) => this.isRunning(t.id))) throw new BusyError(`an agent is still working in ${project.name}: stop it or let it finish first`);
+    this.store.removeProject(projectId);
+    return { project, jobs: jobs.length };
   }
 
   /** Another agent in a thread's working copy (a reviewer, or the next step of a chain), with a conversation of its own. */

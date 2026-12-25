@@ -3,7 +3,7 @@ export const ENDPOINTS = [
   "POST /api/pair {code, name} (another device trades a pairing code for a token)",
   "POST /api/pair/codes (this machine only)",
   "GET /api/devices, DELETE /api/devices/:id (this machine only)",
-  "GET /api/projects, POST /api/projects {path, name?} (this machine only)",
+  "GET /api/projects, POST /api/projects {path, name?}, DELETE /api/projects/:id (this machine only; the folder is not touched)",
   "GET /api/github, POST /api/github/token {token}, POST /api/github/device, POST /api/github/device/poll {deviceCode}, DELETE /api/github (this machine only)",
   "GET /api/github/repos?q=, POST /api/projects/import {repo: owner/name} (this machine only: clones into ~/.garry/repos)",
   "GET /api/projects/:id/github-repo (its GitHub home, or what Garry would create), POST /api/projects/:id/github-repo {owner?, name?, private?} (this machine only: creates it, adds origin, pushes)",

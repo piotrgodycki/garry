@@ -9,6 +9,11 @@ export class GateError extends Error {
 }
 
 /** A yes or a no for work that asked for none. */
+/** The repository cannot be taken off the list while an agent works in it. */
+export class BusyError extends Error {
+  readonly status = 409;
+}
+
 export class ApprovalError extends Error {
   readonly status = 409;
 }

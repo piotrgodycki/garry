@@ -43,6 +43,19 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
     }
   }
 
+  // Taking a repository off the list: this computer only, and never its folder.
+  const repoOnly = /^\/api\/projects\/([a-z0-9]{4,16})$/.exec(path);
+  if (repoOnly && m === "DELETE") {
+    if (!local) return json(res, 403, { error: "a repository is removed on the computer running Garry" });
+    if (!store.project(repoOnly[1])) return json(res, 404, { error: "no such project" });
+    try {
+      const { project, jobs } = threads.forget(repoOnly[1]);
+      return json(res, 200, { ok: true, name: project.name, path: project.path, jobs });
+    } catch (e) {
+      return fail(e);
+    }
+  }
+
   // Paired devices may read the settings; only this computer changes them.
   const settings = /^\/api\/projects\/([a-z0-9]{4,16})\/settings$/.exec(path);
   if (settings) {
