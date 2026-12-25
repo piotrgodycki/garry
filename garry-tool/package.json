@@ -59,6 +59,7 @@
     "test:run-limits": "tsx src/orchestrate/limits.selftest.ts",
     "test:sandbox": "tsx src/threads/sandbox.selftest.ts",
     "test:review": "tsx src/threads/review.selftest.ts",
+    "test:repos": "tsx src/threads/repos.selftest.ts",
     "test:usage": "tsx src/threads/usage.selftest.ts",
     "real-agent": "tsx src/threads/real-agent.check.ts",
     "test:isolation": "tsx src/threads/isolation.selftest.ts",

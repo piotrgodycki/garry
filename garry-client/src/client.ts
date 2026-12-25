@@ -37,6 +37,11 @@ export class GarryClient extends RegistryClient {
   forget = (id: string) => this.request<MemoryEntry>(`/api/garry/memory/${encodeURIComponent(id)}`, { method: "DELETE" });
   projects = () => this.request<{ projects: Project[] }>("/api/projects").then((r) => r.projects);
   /** repo is owner/name; it is cloned on this computer. */
+  /** Adds a folder on the computer running Garry; it must be a git repository. That computer only. */
+  addProject = (path: string, name?: string) => this.post<Project>("/api/projects", { path, name });
+  /** Takes a repository off Garry's list. Its folder is not touched. That computer only. */
+  removeProject = (projectId: string) =>
+    this.request<{ ok: true; name: string; path: string; jobs: number }>(`/api/projects/${projectId}`, { method: "DELETE" });
   importProject = (repo: string) => this.post<Project>("/api/projects/import", { repo });
 
   status = () => this.request<GarryStatus>("/api/status");

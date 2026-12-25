@@ -4,7 +4,7 @@ import { githubToken } from "../github/env.js";
 import { cloneRepo } from "../github/connect.js";
 import { activeGarryProject } from "../project/store.js";
 
-const HELP = `garry repos [list | add <path> [--name <name>] | import <owner/name> | settings <project> [options]]
+const HELP = `garry repos [list | add <path> [--name <name>] | remove <id or name> | import <owner/name> | settings <project> [options]]
 
 The git repositories agents can work on in the active Garry project (garry
 project). garry serve adds the repository it
@@ -69,6 +69,15 @@ export function runProjects(argv: string[]): void {
     console.log(`  PRs into    ${s.baseBranch || pc.dim("the repository's default branch")}${s.draftPr ? " (drafts)" : ""}`);
     console.log(`  branches    ${s.branchPrefix}<work>-<id>`);
     console.log(`  protected   ${s.protectedBranches.join(", ") || pc.dim("none")}`);
+    return;
+  }
+  if (sub === "remove") {
+    if (!path) throw new Error("garry repos remove <id or name>");
+    const p = store.projectsOf(activeGarryProject().id).find((x) => x.id === path || x.name === path);
+    if (!p) throw new Error(`no repository ${path} (garry repos list)`);
+    store.removeProject(p.id);
+    console.log(pc.green(`${p.name} is off Garry's list. The folder stays where it is: ${p.path}`));
+    console.log(pc.dim("Work Garry has for it is kept; garry repos add brings it back."));
     return;
   }
   if (sub === "add") {

@@ -12,6 +12,7 @@ import Illustrated from "../Illustrations";
 import NewJob from "./NewJob";
 import Jobs from "./Jobs";
 import ReviewDue from "./ReviewDue";
+import Repos from "./Repos";
 
 export default function Build() {
   const [params] = useSearchParams();
@@ -105,9 +106,10 @@ function Work({ task }: { task: string }) {
             Add a repository
           </h2>
           <p className={styles.help}>
-            Import one from GitHub below. A repository already on this computer: run <code>garry repos add &lt;folder&gt;</code>, or start{" "}
-            <code>garry serve</code> inside it.
+            Give the folder of a repository that is already on this computer, or import one from GitHub below. Removing one takes it off this list and leaves
+            the folder alone.
           </p>
+          <Repos projects={projects ?? []} onChange={() => void load()} />
           <GithubImport
             onImported={() => {
               setAdding(false);

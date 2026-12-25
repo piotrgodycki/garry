@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { basename, join, resolve } from "node:path";
+import { homedir } from "node:os";
 import { garryHome } from "../server/auth.js";
 import { applySettings, settingsOf, type ProjectSettings } from "./settings.js";
 
@@ -18,6 +19,8 @@ export interface Project {
   settings?: Partial<ProjectSettings>;
   /** the Garry project it belongs to; none is the default project */
   garryProject?: string;
+  /** taken off Garry's list: its folder, its work and its settings are kept, and adding the folder again brings them back */
+  removed?: boolean;
 }
 
 export type ThreadStatus = "running" | "idle" | "error";
@@ -80,7 +83,8 @@ export class ThreadStore {
     mkdirSync(join(home, "threads"), { recursive: true, mode: 0o700 });
   }
 
-  projects(): Project[] {
+  /** Every repository Garry has a record of, those taken off the list included. */
+  private all(): Project[] {
     const f = join(this.root, "projects.json");
     if (!existsSync(f)) return [];
     try {
@@ -88,6 +92,19 @@ export class ThreadStore {
     } catch {
       return [];
     }
+  }
+
+  projects(): Project[] {
+    return this.all().filter((p) => !p.removed);
+  }
+
+  /** Takes a repository off the list. Nothing on disk changes: not the folder, not the work Garry has for it. */
+  removeProject(id: string): Project | undefined {
+    const list = this.all();
+    const p = list.find((x) => x.id === id && !x.removed);
+    if (!p) return undefined;
+    this.write(join(this.root, "projects.json"), { projects: list.map((x) => (x.id === id ? { ...x, removed: true } : x)) });
+    return p;
   }
 
   project(id: string): Project | undefined {
@@ -100,7 +117,7 @@ export class ThreadStore {
 
   /** Lets go of the repositories of a removed Garry project (they stay on disk); returns how many. */
   forgetProjectsOf(garryProject: string): number {
-    const list = this.projects();
+    const list = this.all();
     const keep = list.filter((p) => (p.garryProject ?? "default") !== garryProject);
     if (keep.length !== list.length) this.write(join(this.root, "projects.json"), { projects: keep });
     return list.length - keep.length;
@@ -108,11 +125,21 @@ export class ThreadStore {
 
   /** Registers a git repository (once; the same path returns the same project) in a Garry project. */
   addProject(path: string, name?: string, garryProject?: string): Project {
-    const abs = resolve(path);
+    if (!path.trim()) throw new Error("give the path of a folder that is a git repository");
+    // people type ~/code/shop
+    const typed = path.trim();
+    const abs = resolve(typed === "~" || typed.startsWith("~/") ? join(homedir(), typed.slice(1)) : typed);
+    if (!existsSync(abs)) throw new Error(`no such folder: ${abs}`);
     if (!existsSync(join(abs, ".git"))) throw new Error(`${abs} is not a git repository`);
-    const list = this.projects();
+    const list = this.all();
     const known = list.find((p) => p.path === abs);
-    if (known) return known;
+    if (known && !known.removed) return known;
+    if (known) {
+      // taken off the list before: the same repository comes back, with its work and its settings
+      const back: Project = { ...known, removed: undefined, garryProject: garryProject && garryProject !== "default" ? garryProject : undefined };
+      this.write(join(this.root, "projects.json"), { projects: list.map((x) => (x.id === known.id ? back : x)) });
+      return back;
+    }
     const p: Project = {
       id: id(),
       name: (name ?? basename(abs)).slice(0, 64),
@@ -131,8 +158,8 @@ export class ThreadStore {
   }
 
   saveSettings(projectId: string, input: unknown): ProjectSettings {
-    const list = this.projects();
-    const p = list.find((x) => x.id === projectId);
+    const list = this.all();
+    const p = list.find((x) => x.id === projectId && !x.removed);
     if (!p) throw new Error("unknown project");
     p.settings = applySettings(settingsOf(p.settings), input);
     this.write(join(this.root, "projects.json"), { projects: list });
