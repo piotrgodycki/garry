@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
-import { Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { useConnection } from "../lib/connection";
+import { GarryMark } from "../lib/GarryMark";
 import { monoFamily, usePalette } from "../lib/theme";
-import { Body, Button, Card, Label, Title } from "../lib/ui";
+import { Body, Button, Card, Field, Label, Title } from "../lib/ui";
 
 /** The QR code comes from garry serve --host or garry pair. */
 export default function Connect() {
@@ -37,13 +38,14 @@ export default function Connect() {
 
   return (
     <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
-      <Title style={{ fontSize: 24 }}>Pair with your computer</Title>
+      <GarryMark size={72} busy={busy} />
+      <Title style={{ fontSize: 26, letterSpacing: -0.6 }}>Pair with your computer</Title>
       <Body muted>
         On the computer running Garry, start it with garry serve --host 0.0.0.0 (or run garry pair), or in the desktop app choose Devices, Pair a Device. Then
         scan the code it shows.
       </Body>
 
-      <Card style={{ padding: 0 }}>
+      <Card style={{ padding: 0, overflow: "hidden" }}>
         {permission?.granted ? (
           <CameraView
             style={s.camera}
@@ -59,15 +61,14 @@ export default function Connect() {
       </Card>
 
       <Label>Or paste the pairing link</Label>
-      <TextInput
+      <Field
         value={link}
         onChangeText={setLink}
         placeholder="http://192.168.1.20:8123/pair?code=..."
-        placeholderTextColor={p.muted}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="url"
-        style={[s.input, { color: p.text, borderColor: p.lineStrong, backgroundColor: p.surface }]}
+        style={s.link}
       />
       <Button disabled={!link.trim() || busy} onPress={() => void submit(link)}>
         {busy ? "Pairing…" : "Pair"}
@@ -79,8 +80,8 @@ export default function Connect() {
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, gap: 14 },
+  page: { padding: 16, paddingBottom: 32, gap: 14, width: "100%", maxWidth: 560, alignSelf: "center" },
   camera: { width: "100%", aspectRatio: 1 },
   cameraOff: { padding: 16, gap: 12, aspectRatio: 1.6, justifyContent: "center" },
-  input: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 14, fontFamily: monoFamily },
+  link: { fontSize: 14, fontFamily: monoFamily },
 });

@@ -123,6 +123,7 @@ try {
       continue;
     }
 
+    expect("Garry's mark and name are at the top", await page.getByLabel("Garry", { exact: true }).getByTestId("garry-mark").isVisible());
     const text = await page.locator("body").innerText();
     expect(
       "what needs you comes before the agents and the features",

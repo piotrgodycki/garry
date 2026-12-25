@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { RegistryService } from "garry-client";
 import { useConnection } from "../../lib/connection";
 import { usePalette } from "../../lib/theme";
-import { Body, Button, Chip, Label, Title } from "../../lib/ui";
+import { Body, Button, Chip, Field, Label, Title } from "../../lib/ui";
 import { confirmWithBiometrics } from "../../lib/biometrics";
 
 const CONTRACTS = ["events.json", "remotes.json", "shared-deps.json", "design-tokens.json", "api.json"];
@@ -45,22 +45,13 @@ export default function CreateFeature() {
     }
   };
 
-  const input = [s.input, { color: p.text, borderColor: p.lineStrong, backgroundColor: p.surface }];
   return (
     <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
-      <Title style={{ fontSize: 22 }}>New feature</Title>
+      <Title style={{ fontSize: 26, letterSpacing: -0.6 }}>Plan a feature</Title>
       <Label>Feature</Label>
-      <TextInput value={title} onChangeText={setTitle} placeholder="Quick cart in the header" placeholderTextColor={p.muted} maxLength={120} style={input} />
+      <Field value={title} onChangeText={setTitle} placeholder="Quick cart in the header" maxLength={120} />
       <Label>Goal</Label>
-      <TextInput
-        value={goal}
-        onChangeText={setGoal}
-        placeholder="What should it do, for whom, and why."
-        placeholderTextColor={p.muted}
-        multiline
-        textAlignVertical="top"
-        style={[...input, s.goal]}
-      />
+      <Field value={goal} onChangeText={setGoal} placeholder="What should it do, for whom, and why." multiline textAlignVertical="top" style={s.goal} />
       <Label>Services it touches</Label>
       {services && services.length === 0 ? (
         <Body muted>No services yet. Add them on your computer (Registry, Add service), or leave this for the plan stage.</Body>
@@ -101,8 +92,7 @@ export default function CreateFeature() {
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, gap: 12 },
+  page: { padding: 16, paddingBottom: 32, gap: 12, width: "100%", maxWidth: 720, alignSelf: "center" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  input: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 16 },
   goal: { minHeight: 120 },
 });
