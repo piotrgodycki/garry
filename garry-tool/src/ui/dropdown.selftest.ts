@@ -41,8 +41,8 @@ try {
   const picker = page.getByRole("combobox", { name: "model for spec" });
   await picker.waitFor();
   const before = await specModel();
-  expect("the default starts on Opus 5.5", before === "claude-opus-5-5", String(before));
-  expect("it shows the chosen model", (await picker.innerText()).includes("Opus 5.5"));
+  expect("the default starts on Opus 5.6", before === "claude-opus-5-6", String(before));
+  expect("it shows the chosen model", (await picker.innerText()).includes("Opus 5.6"));
 
   await picker.focus();
   await page.keyboard.press("ArrowDown");
@@ -52,23 +52,23 @@ try {
   const options = await list.getByRole("option").allInnerTexts();
   expect(
     "it lists the current models, not the earlier ones",
-    options.join("|").includes("Sonnet 5.5") && !options.join("|").includes("Opus 4.8"),
+    options.join("|").includes("Sonnet 5.6") && !options.join("|").includes("Opus 4.8"),
     options.join("|"),
   );
-  expect("the chosen one is marked", (await list.getByRole("option", { selected: true }).innerText()).includes("Opus 5.5"));
+  expect("the chosen one is marked", (await list.getByRole("option", { selected: true }).innerText()).includes("Opus 5.6"));
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await page.waitForTimeout(400);
-  expect("Enter picks the next model and saves it", (await specModel()) === "claude-sonnet-5-5" && !(await list.isVisible()), String(await specModel()));
+  expect("Enter picks the next model and saves it", (await specModel()) === "claude-sonnet-5-6" && !(await list.isVisible()), String(await specModel()));
   expect("focus returns to the picker", await picker.evaluate((el) => el === document.activeElement));
 
   await page.keyboard.press("Enter");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
-  expect("Escape closes without picking", !(await list.isVisible()) && (await specModel()) === "claude-sonnet-5-5");
+  expect("Escape closes without picking", !(await list.isVisible()) && (await specModel()) === "claude-sonnet-5-6");
   await picker.click();
   await page.mouse.click(5, 880);
-  expect("a click elsewhere closes it", !(await list.isVisible()) && (await specModel()) === "claude-sonnet-5-5");
+  expect("a click elsewhere closes it", !(await list.isVisible()) && (await specModel()) === "claude-sonnet-5-6");
 
   await picker.click();
   await list.getByRole("option", { name: /Haiku 5\.5/ }).click();
@@ -78,7 +78,7 @@ try {
   await picker.focus();
   await page.keyboard.type("O");
   await page.waitForTimeout(400);
-  expect("typing picks the first match", (await specModel()) === "claude-opus-5-5", String(await specModel()));
+  expect("typing picks the first match", (await specModel()) === "claude-opus-5-6", String(await specModel()));
 
   await page.goto(`${base}/registry`);
   await page.getByRole("radio", { name: /^API/ }).click();

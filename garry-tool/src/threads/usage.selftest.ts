@@ -97,7 +97,7 @@ git("commit", "-qm", "init");
 const store = new ThreadStore();
 const project = store.addProject(repo);
 const threads = new ThreadManager(store);
-threads.model = (t) => (t.role === "reviewer" ? "claude-opus-5-5" : "claude-sonnet-5-5");
+threads.model = (t) => (t.role === "reviewer" ? "claude-opus-5-6" : "claude-sonnet-5-6");
 
 // --- a repository that asked for the API: a server someone deployed, with a key of its own ---
 expect(
@@ -112,7 +112,7 @@ expect(
   started()[0].env.includes("ANTHROPIC_API_KEY") && started()[0].budget === null && started()[0].effort === null,
 );
 expect("the turn records that the API was billed", ends(store.events(a.id))[0]?.billed === "api", JSON.stringify(ends(store.events(a.id))[0]));
-expect("and which model ran it", ends(store.events(a.id))[0]?.model === "claude-sonnet-5-5");
+expect("and which model ran it", ends(store.events(a.id))[0]?.model === "claude-sonnet-5-6");
 
 // --- a turn on the plan, with a stop and an effort ---
 store.saveSettings(project.id, { billing: "plan", turnBudgetUsd: 2, effort: "medium" });
@@ -146,7 +146,7 @@ const u = usage(store, { days: 1 });
 expect("usage counts every turn that ran", u.total.turns === 4, String(u.total.turns));
 expect("and adds up what Claude Code reported", Math.abs(u.total.costUsd - 0.03) < 1e-9, String(u.total.costUsd));
 const by = (k: string) => u.byModel.find((m) => m.key === k);
-expect("by model", by("claude-sonnet-5-5")?.turns === 3 && by("claude-opus-5-5")?.turns === 1, JSON.stringify(u.byModel));
+expect("by model", by("claude-sonnet-5-6")?.turns === 3 && by("claude-opus-5-6")?.turns === 1, JSON.stringify(u.byModel));
 expect(
   "by who was billed",
   u.byBilling.find((x) => x.key === "plan")?.turns === 3 && u.byBilling.find((x) => x.key === "api")?.turns === 1,
