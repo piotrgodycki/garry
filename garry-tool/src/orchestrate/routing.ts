@@ -11,7 +11,7 @@ export interface Routing {
   override: Record<string, Route>;
 }
 
-const DEFAULT_ROUTE: Route = { agent: "garry-dev", model: "claude-sonnet-5-5" };
+const DEFAULT_ROUTE: Route = { agent: "garry-dev", model: "claude-sonnet-5-6" };
 
 /**
  * The profile is the feature's `routing:`, else the registry's active one, else Garry's example. The

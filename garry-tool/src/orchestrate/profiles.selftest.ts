@@ -41,7 +41,7 @@ const status = (fn: () => unknown): number => {
 
 const registry = mkdtempSync(join(tmpdir(), "garry-routing-"));
 const HAIKU = "claude-haiku-5-5";
-const SONNET = "claude-sonnet-5-5";
+const SONNET = "claude-sonnet-5-6";
 
 expect("a fresh registry uses the example", activeProfileName(registry) === "default" && listProfiles(registry).profiles.length === 1);
 expect("the default starts with Garry's values", readProfile(registry, "default")!.builtin === true);
@@ -80,7 +80,7 @@ expect(
   "the newest models are offered first",
   MODELS.slice(0, 4)
     .map((m) => m.label)
-    .join() === "Opus 5.5,Sonnet 5.5,Haiku 5.5,Fable 5.1" && MODELS.slice(4).every((m) => m.previous),
+    .join() === "Opus 5.6,Sonnet 5.6,Haiku 5.5,Fable 5.2" && MODELS.slice(4).every((m) => m.previous),
 );
 expect(
   "a profile on an earlier model is still accepted",

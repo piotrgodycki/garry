@@ -94,8 +94,8 @@ and answers the same run.
 ```bash
 pnpm garry feature FEAT-123
 # services (delegation order): search-mfe -> checkout-mfe -> shell
-# [spec] supervisor via garry-analyst:claude-opus-5-5
-# [implement] search-mfe via garry-dev:claude-sonnet-5-5
+# [spec] supervisor via garry-analyst:claude-opus-5-6
+# [implement] search-mfe via garry-dev:claude-sonnet-5-6
 # ...
 # Plan complete. This was a dry run; no model was called.
 ```
@@ -253,10 +253,10 @@ routing page does the same.
 
 ```bash
 garry routing list
-garry routing set default implement --model claude-sonnet-5-5
+garry routing set default implement --model claude-sonnet-5-6
 garry routing new fast --from default
-garry routing set fast implement --model claude-sonnet-5-5
-garry routing set fast review --agent garry-reviewer --model claude-opus-5-5
+garry routing set fast implement --model claude-sonnet-5-6
+garry routing set fast review --agent garry-reviewer --model claude-opus-5-6
 garry routing use fast
 garry routing show fast
 ```

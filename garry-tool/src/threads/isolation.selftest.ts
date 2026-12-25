@@ -71,7 +71,7 @@ const store = new ThreadStore();
 const project = store.addProject(repo);
 const threads = new ThreadManager(store);
 threads.context = () => ({ prompt: "", dirs: [skills] });
-threads.model = (t) => (t.role === "reviewer" ? "claude-opus-5-5" : "claude-haiku-5-5");
+threads.model = (t) => (t.role === "reviewer" ? "claude-opus-5-6" : "claude-haiku-5-5");
 
 // --- a writer ---
 const writer = threads.create(project.id, "add a line");
@@ -100,7 +100,7 @@ expect(
   r.disallowed.join(","),
 );
 expect("a reviewer does not accept edits", r.mode === "default", r.mode);
-expect("a reviewer gets the model its role is routed to", r.model === "claude-opus-5-5", String(r.model));
+expect("a reviewer gets the model its role is routed to", r.model === "claude-opus-5-6", String(r.model));
 
 // --- a step of a chain writes like a writer ---
 const step = threads.join(writer.id, "next step", "Step 2", "step");
@@ -135,12 +135,12 @@ expect(
 const registry = join(home, "registry");
 mkdirSync(registry);
 const cfg = { registry, routing: undefined };
-expect("a writer is routed as the implement stage", agentModel(cfg, undefined) === "claude-sonnet-5-5", String(agentModel(cfg, undefined)));
-expect("a reviewer is routed as the review stage", agentModel(cfg, "reviewer") === "claude-sonnet-5-5", String(agentModel(cfg, "reviewer")));
-expect("a step is routed as the implement stage", agentModel(cfg, "step") === "claude-sonnet-5-5");
+expect("a writer is routed as the implement stage", agentModel(cfg, undefined) === "claude-sonnet-5-6", String(agentModel(cfg, undefined)));
+expect("a reviewer is routed as the review stage", agentModel(cfg, "reviewer") === "claude-sonnet-5-6", String(agentModel(cfg, "reviewer")));
+expect("a step is routed as the implement stage", agentModel(cfg, "step") === "claude-sonnet-5-6");
 expect(
   "a registry that cannot be read falls back to Garry's own profile",
-  agentModel({ registry: join(home, "nowhere"), routing: undefined }, "reviewer") === "claude-sonnet-5-5",
+  agentModel({ registry: join(home, "nowhere"), routing: undefined }, "reviewer") === "claude-sonnet-5-6",
 );
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");

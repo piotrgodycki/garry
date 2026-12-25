@@ -74,8 +74,8 @@ const store = new ThreadStore();
 const project = store.addProject(shop.dir);
 const task = (stage: string, repoDir: string | null = worktree, service = "shop"): Task =>
   repoDir
-    ? { stage, scope: "service", service, repo: repoDir, agent: "claude", model: "claude-sonnet-5-5", skills: [] }
-    : { stage, scope: "global", agent: "claude", model: "claude-opus-5-5", skills: [] };
+    ? { stage, scope: "service", service, repo: repoDir, agent: "claude", model: "claude-sonnet-5-6", skills: [] }
+    : { stage, scope: "global", agent: "claude", model: "claude-opus-5-6", skills: [] };
 const delegate = (title = "a cart", minuteMs?: number) =>
   new LiveDelegate({ feature: { id: "f1", title }, globalCwd: registry.dir, log: () => {}, store, minuteMs });
 
@@ -92,7 +92,7 @@ let u = usage(store, { days: 1 });
 expect("a pipeline's turn is counted in the repository's usage", u.total.turns === 1 && u.byProject[0]?.key === project.name, JSON.stringify(u.byProject));
 expect(
   "with its model, its stage as the role, and who paid",
-  u.byModel[0]?.key === "claude-sonnet-5-5" && u.byRole[0]?.key === "pipeline: implement" && u.byBilling[0]?.key === "plan",
+  u.byModel[0]?.key === "claude-sonnet-5-6" && u.byRole[0]?.key === "pipeline: implement" && u.byBilling[0]?.key === "plan",
 );
 expect("and in what the repository spent today", Math.abs(spentToday(store, project.id) - 0.01) < 1e-9, String(spentToday(store, project.id)));
 
