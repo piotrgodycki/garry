@@ -43,6 +43,7 @@ interface Started {
   model: string | null;
   allowed: string[];
   disallowed: string[];
+  system: string;
   mode: string;
   env: string[];
   dirs: string[];

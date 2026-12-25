@@ -17,6 +17,16 @@ change and your repository.
 4. **Limits.** Time for a turn, agents at once, a budget for the day, and
    **Stop all**.
 
+## No way around a hook
+
+`--no-verify` is forbidden. An agent does not commit at all: Garry refuses it
+`git commit`, `git config` and `git -c` by name, on top of not allowing them, so
+there is no commit to skip a hook on and no way to point git at other hooks,
+and its standing rules say so in words. Garry makes the commit itself, with a
+plain `git commit`, so the repository's own hooks run and a hook that refuses
+stops it. A skill that asks for `--no-verify` fails Garry's audit and is not
+installed. `test:isolation` checks all of this.
+
 ## The review skills
 
 Two skills from [`piotrgodycki/skills`](https://github.com/piotrgodycki/skills)
