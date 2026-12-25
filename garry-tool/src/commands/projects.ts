@@ -3,8 +3,11 @@ import { ThreadStore } from "../threads/store.js";
 import { githubToken } from "../github/env.js";
 import { cloneRepo } from "../github/connect.js";
 import { activeGarryProject } from "../project/store.js";
+import { agentKeysReport, KEYS_FILE, setUpAgentKeys } from "../threads/agent-keys.js";
+import { canHide } from "../threads/gate.js";
 
-const HELP = `garry repos [list | add <path> [--name <name>] | remove <id or name> | import <owner/name> | settings <project> [options]]
+const HELP = `garry repos [list | add <path> [--name <name>] | remove <id or name> | import <owner/name> | settings <project> [options] |
+              keys <id or name> [--init]]
 
 The git repositories agents can work on in the active Garry project (garry
 project). garry serve adds the repository it
@@ -21,6 +24,10 @@ settings shows or changes what Garry may do with a project's remote:
   --prefix <prefix>          what Garry's branches start with (default: garry/)
   --protect <a,b,release/*>  branches never pushed to (default: main, master, develop, release/*)
   --draft true|false         open pull requests as drafts
+
+keys shows which test keys the repository's agents and checks get from its
+.env.agents (names only) and what looks wrong with them; --init makes that
+file, .env.agents.example and the lines in .gitignore.
 `;
 
 export function runProjects(argv: string[]): void {
@@ -69,6 +76,17 @@ export function runProjects(argv: string[]): void {
     console.log(`  PRs into    ${s.baseBranch || pc.dim("the repository's default branch")}${s.draftPr ? " (drafts)" : ""}`);
     console.log(`  branches    ${s.branchPrefix}<work>-<id>`);
     console.log(`  protected   ${s.protectedBranches.join(", ") || pc.dim("none")}`);
+    return;
+  }
+  if (sub === "keys") {
+    const p = store.projectsOf(activeGarryProject().id).find((x) => x.id === path || x.name === path);
+    if (!p) throw new Error(path ? `no repository ${path} (garry repos list)` : "garry repos keys <id or name> [--init]");
+    if (argv.includes("--init")) setUpAgentKeys(p.path);
+    const r = agentKeysReport(p.path, canHide());
+    if (!r.exists) return console.log(pc.dim(`${p.name} has no ${KEYS_FILE}. garry repos keys ${p.name} --init makes one.`));
+    console.log(`${pc.bold(p.name)}  ${r.names.join(", ") || pc.dim(`no keys in ${p.path}/${KEYS_FILE} yet`)}`);
+    for (const x of r.refused) console.log(pc.red(`  ${x.name} is refused: ${x.why}`));
+    for (const w of r.warnings) console.log(pc.yellow(`  ${w}`));
     return;
   }
   if (sub === "remove") {

@@ -111,6 +111,7 @@ jobs:
           pnpm -C garry-tool test:repos
           pnpm -C garry-tool test:review
           pnpm -C garry-tool test:sandbox
+          pnpm -C garry-tool test:agent-keys
           pnpm -C garry-tool test:run-limits
           pnpm -C garry-tool test:outcome
       - name: Skill security audit

@@ -1,4 +1,5 @@
 import type {
+  AgentKeys,
   FileContent,
   FileEntry,
   GarryBundle,
@@ -127,6 +128,10 @@ export class GarryClient extends RegistryClient {
   projectSettings = (projectId: string) => this.request<ProjectSettings>(`/api/projects/${projectId}/settings`);
   /** This computer only. */
   saveProjectSettings = (projectId: string, settings: Partial<ProjectSettings>) => this.post<ProjectSettings>(`/api/projects/${projectId}/settings`, settings);
+  /** Which test keys a repository's agents and checks get, and what is wrong with them. */
+  agentKeys = (projectId: string) => this.request<AgentKeys>(`/api/projects/${projectId}/agent-keys`);
+  /** Makes .env.agents, its example and the .gitignore lines. This computer only. */
+  setUpAgentKeys = (projectId: string) => this.post<AgentKeys>(`/api/projects/${projectId}/agent-keys`, {});
   /** root is /api/threads/:id, /api/projects/:id or /api/registry. This computer only. */
   listFiles = (root: string, path = "") =>
     this.request<{ path: string; entries: FileEntry[] }>(`${root}/files?path=${encodeURIComponent(path)}`).then((r) => r.entries);

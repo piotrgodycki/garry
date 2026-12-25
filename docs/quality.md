@@ -78,5 +78,5 @@ plan's limit is used until you press the button.
 - `quality-levels` when a repository is added. The skill does not pass Garry's
   security audit as written (it describes how to skip a hook), so it is not
   shipped. It needs rewording in `piotrgodycki/skills` first.
-- A sandbox for files. The checks can be kept from secrets and from the network,
-  but they still run with your user's rights on the disk.
+- A full sandbox for files. The checks can be kept from secrets, from the network and
+  (with test keys) from the repository's other `.env` files, but they still run with your user's rights on the disk.

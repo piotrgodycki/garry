@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { SECRET } from "./agent.js";
+import { withheld } from "./agent.js";
 import type { ThreadEvent } from "./store.js";
 
 /**
@@ -14,6 +14,10 @@ export interface GateOptions {
   timeoutMs?: number;
   /** secrets: no password, key or token in the environment; network: that, and no network */
   sandbox?: "off" | "secrets" | "network";
+  /** the repository's test keys (.env.agents); when it has that file, no other secret reaches the checks */
+  keys?: Record<string, string>;
+  /** the person's own .env files, which the checks find empty where this computer can do that */
+  hide?: string[];
 }
 
 export interface GateResult {
@@ -36,41 +40,64 @@ export const GATE_TIMEOUT_MS = 10 * 60_000;
 const KEEP = 4000;
 
 /** The checks run the project's own code, so they get no token of Garry's or of GitHub. */
-function gateEnv(baseSha: string, sandboxed: boolean): NodeJS.ProcessEnv {
+function gateEnv(baseSha: string, sandboxed: boolean, keys?: Record<string, string>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, GARRY_BASE: baseSha, CI: "1" };
   for (const key of Object.keys(env))
-    if (/^(GARRY_.*TOKEN|GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN)$/.test(key) || (sandboxed && SECRET.test(key))) delete env[key];
-  return env;
+    if (/^(GARRY_.*TOKEN|GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN)$/.test(key) || ((sandboxed || keys) && withheld(key))) delete env[key];
+  return Object.assign(env, keys);
 }
 
-/** How this computer runs a command with no network: a new network namespace on Linux, the system's sandbox on macOS. */
-function isolated(command: string): [string, string[]] | null {
-  if (process.platform === "linux") return ["unshare", ["-r", "-n", "sh", "-c", command]];
-  if (process.platform === "darwin") return ["sandbox-exec", ["-p", "(version 1)(allow default)(deny network*)", "sh", "-c", command]];
+interface Limits {
+  network?: boolean;
+  hide?: string[];
+}
+
+// covers each file with an empty one, then runs the command as the same user in a namespace of its own, where the covers cannot be taken off
+const COVER = 'while [ "$1" != -- ]; do mount --bind /dev/null "$1" || exit 126; shift; done; shift; exec "$@"';
+
+/** How this computer runs a command with no network or without some files: new namespaces on Linux, the system's sandbox on macOS. */
+function isolated(command: string, { network = false, hide = [] }: Limits): [string, string[]] | null {
+  if (process.platform === "linux") {
+    if (!hide.length) return ["unshare", ["-r", "-n", "sh", "-c", command]];
+    const own = ["unshare", "-U", "-m", `--map-user=${process.getuid!()}`, `--map-group=${process.getgid!()}`, "sh", "-c", command];
+    return ["unshare", ["-r", "-m", ...(network ? ["-n"] : []), "sh", "-c", COVER, "sh", ...hide, "--", ...own]];
+  }
+  if (process.platform === "darwin") {
+    const files = hide.map((f) => `(deny file-read* (literal ${JSON.stringify(f)}))`).join("");
+    return ["sandbox-exec", ["-p", `(version 1)(allow default)${network ? "(deny network*)" : ""}${files}`, "sh", "-c", command]];
+  }
   return null;
 }
 
+const works = (limits: Limits): boolean => {
+  const how = isolated("true", limits);
+  return !!how && spawnSync(how[0], how[1], { stdio: "ignore", timeout: 10_000 }).status === 0;
+};
+
 let isolates: boolean | undefined;
+let hides: boolean | undefined;
 
 /** Whether this computer can cut a command off from the network. Asked once. */
 export function canIsolate(): boolean {
-  if (isolates === undefined) {
-    const how = isolated("true");
-    isolates = !!how && spawnSync(how[0], how[1], { stdio: "ignore", timeout: 10_000 }).status === 0;
-  }
-  return isolates;
+  return (isolates ??= works({ network: true }));
+}
+
+/** Whether this computer can keep files from a command. Asked once, with a file that is always there. */
+export function canHide(): boolean {
+  return (hides ??= works({ hide: [process.execPath] }));
 }
 
 const NOT_ISOLATED =
   "The checks could not be cut off from the network on this computer, so they were not run. Set the sandbox for checks to secrets or off in the project's settings, or allow unprivileged user namespaces (Linux).";
 
-export const runGate: GateRunner = ({ cwd, command, baseSha, timeoutMs = GATE_TIMEOUT_MS, sandbox = "off" }) => {
+export const runGate: GateRunner = ({ cwd, command, baseSha, timeoutMs = GATE_TIMEOUT_MS, sandbox = "off", keys, hide = [] }) => {
   const started = Date.now();
   // asked for no network and this computer cannot give it: red, never open
   if (sandbox === "network" && !canIsolate()) return { stop: () => {}, done: Promise.resolve({ ok: false, output: NOT_ISOLATED, seconds: 0, stopped: false }) };
-  const [bin, args] = (sandbox === "network" && isolated(command)) || ["sh", ["-c", command]];
+  const limits: Limits = { network: sandbox === "network", hide: hide.length && canHide() ? hide : [] };
+  const [bin, args] = ((limits.network || limits.hide?.length) && isolated(command, limits)) || ["sh", ["-c", command]];
   // its own process group, so stopping ends whatever the command started
-  const child: ChildProcess = spawn(bin, args, { cwd, env: gateEnv(baseSha, sandbox !== "off"), stdio: ["ignore", "pipe", "pipe"], detached: true });
+  const child: ChildProcess = spawn(bin, args, { cwd, env: gateEnv(baseSha, sandbox !== "off", keys), stdio: ["ignore", "pipe", "pipe"], detached: true });
   let output = "";
   let stopped = false;
   let timedOut = false;

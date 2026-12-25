@@ -14,6 +14,8 @@ const remoteOf = (path: string) => {
   return s ? `${s.owner}/${s.name}` : null;
 };
 import { fileRoute } from "./files.js";
+import { agentKeysReport, setUpAgentKeys } from "./agent-keys.js";
+import { canHide } from "./gate.js";
 import { reviewDue, startReview } from "./review.js";
 import { threadState } from "../status/status.js";
 import type { RouteGroup } from "../server/context.js";
@@ -70,6 +72,23 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
       }
     }
     return json(res, 405, { error: "method not allowed" });
+  }
+
+  // The repository's test keys: names and warnings, never a value. Only this computer makes the files.
+  const keys = /^\/api\/projects\/([a-z0-9]{4,16})\/agent-keys$/.exec(path);
+  if (keys) {
+    const p = store.project(keys[1]);
+    if (!p) return json(res, 404, { error: "no such project" });
+    if (m !== "GET" && m !== "POST") return json(res, 405, { error: "method not allowed" });
+    if (m === "POST") {
+      if (!local) return json(res, 403, { error: "test keys are set up on the computer running Garry" });
+      try {
+        setUpAgentKeys(p.path);
+      } catch (e) {
+        return fail(e);
+      }
+    }
+    return json(res, 200, agentKeysReport(p.path, canHide()));
   }
 
   // The full quality review: asking whether it is due is free, starting it is a person's call.

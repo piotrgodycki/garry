@@ -16,7 +16,7 @@ request from Garry, and each project decides how:
 | protected branches | `main, master, develop, release/*` | never pushed to, even with a yes |
 | draft PRs | off | open pull requests as drafts |
 | checks | none | one command (for example `pnpm typecheck && pnpm lint && pnpm test`) that Garry runs in the work's folder after every turn of an agent |
-| what the checks are kept from | Garry's and GitHub's tokens | the checks run code an agent has just changed. **Secrets**: no variable that looks like a password, key or token reaches them, Claude's included. **Network**: that, and no network at all (a new network namespace on Linux, `sandbox-exec` on macOS); where this computer cannot do that, the checks are red and say so, they never run open |
+| what the checks are kept from | Garry's and GitHub's tokens | the checks run code an agent has just changed. **Secrets**: no variable that looks like a password, key or token reaches them, Claude's included. **Network**: that, and no network at all (a new network namespace on Linux, `sandbox-exec` on macOS); where this computer cannot do that, the checks are red and say so, they never run open. The repository's own test keys (`.env.agents`, below) reach them in every mode |
 | longest turn | 20 minutes | a turn that takes longer is stopped and the work waits for you; 0 is no limit |
 | agents at once | 2 | how many agents work in this repository at the same time; more work waits for a free agent; 0 is no limit |
 | budget for a day | 15 dollars | in dollars, counted from what Claude Code reports for each turn (an estimate on a Claude plan); once spent, no new turn starts that day |
@@ -71,6 +71,45 @@ garry repos settings shop                          # show
 garry repos settings shop --push never
 garry repos settings shop --base develop --draft true --protect "main,prod/*"
 ```
+
+## Test keys for agents
+
+A repository can have a `.env.agents`: test keys for the agents and the checks
+that work on it, and nothing else. Make it with **Make .env.agents** in the
+repository's settings, or:
+
+```bash
+garry repos keys shop --init   # .env.agents, .env.agents.example, .gitignore
+garry repos keys shop          # which keys they get (names only) and what looks wrong
+```
+
+Fill in `.env.agents` in the repository's folder, in the same form as a `.env`
+file. It stays out of Git; `.env.agents.example` is committed and holds the names
+only. Garry reads it from your checkout at every turn, so a change needs no restart.
+
+- **Only these keys.** With the file there, agents and checks get its keys and no
+  other secret from the environment. Without it the checks get what
+  **what the checks are kept from** says, as before. What Garry read from its own
+  `.env.local` and `.env` never reaches an agent, whatever its name.
+- **Other `.env` files are closed.** Claude Code refuses an agent every `.env`,
+  `.env.local` and the like, and every `.env.*` of the repository; the examples in
+  the work's own copy stay readable. A search with `grep` inside that copy can still
+  show a `.env` file that is committed to Git. For the checks, your other `.env` files
+  look empty on Linux and are refused on macOS (`sandbox-exec`). A Linux that does
+  not allow unprivileged user namespaces cannot do that: the checks run all the same,
+  and Garry says so where it lists the keys. Only this repository's files are covered.
+- **No Anthropic key.** `ANTHROPIC_*`, `CLAUDE_*` and any value that is an Anthropic
+  key are refused, so the file cannot move an agent from your plan to the API. The API
+  is still chosen under **who pays**, with the key set where Garry runs. Garry's and
+  GitHub's tokens, and variables that change how programs run (`PATH`,
+  `NODE_OPTIONS`), are refused too.
+- **Warnings.** Build says when a key looks like a production one, is the same as in
+  another `.env` file, or when the file is committed or not ignored. It is a guess
+  from the name and the shape of the value; the key is still passed on.
+
+Agents can see these keys, and so can the code they write. Use test accounts only,
+with the fewest rights, a low spending limit and a separate test database.
+Agents cannot run tests themselves: the checks are where the keys do their work.
 
 ## Keeping it cheap
 

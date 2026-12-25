@@ -58,6 +58,7 @@
     "test:pins": "tsx src/skills/pins.selftest.ts",
     "test:run-limits": "tsx src/orchestrate/limits.selftest.ts",
     "test:sandbox": "tsx src/threads/sandbox.selftest.ts",
+    "test:agent-keys": "tsx src/threads/agent-keys.selftest.ts",
     "test:review": "tsx src/threads/review.selftest.ts",
     "test:repos": "tsx src/threads/repos.selftest.ts",
     "test:usage": "tsx src/threads/usage.selftest.ts",

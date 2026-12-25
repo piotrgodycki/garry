@@ -4,6 +4,7 @@ import { runTurn, type RunningTurn, type TurnOptions } from "./agent.js";
 import { ApprovalError, BusyError, FileSizeError, GateError, HaltedError } from "./errors.js";
 import { isHalted, overBudget, setHalted } from "./limits.js";
 import type { ProjectSettings } from "./settings.js";
+import { agentKeys, gateAccess } from "./agent-keys.js";
 import { ThreadEvents } from "./events.js";
 import { gateFix, redGate, redInARow, runGate, type GateRunner, type RunningGate } from "./gate.js";
 import { addWorktree, commitAll, diff, git, removeWorktree, type Diff } from "./git.js";
@@ -179,6 +180,7 @@ export class ThreadManager {
         role: t.role,
         model: this.modelFor(t),
         ...this.costOptions(t.projectId),
+        ...this.keysFor(t.projectId),
       },
       (e) => this.events.emit(t.id, e),
     );
@@ -328,7 +330,7 @@ export class ThreadManager {
       return false;
     }
     this.store.save(t);
-    const gate = this.gate({ cwd: t.worktree, command, baseSha: t.baseSha, sandbox });
+    const gate = this.gate({ cwd: t.worktree, command, baseSha: t.baseSha, sandbox, ...gateAccess(this.store.project(t.projectId)!.path) });
     this.checking.set(t.id, gate);
     void gate.done.then((r) => {
       this.checking.delete(t.id);
@@ -413,6 +415,12 @@ export class ThreadManager {
     const s = this.settingsOr(projectId);
     if (!s) return {};
     return { planOnly: s.billing === "plan", maxBudgetUsd: s.turnBudgetUsd || undefined, effort: s.effort || undefined };
+  }
+
+  /** The repository's test keys, read again for every turn. */
+  private keysFor(projectId: string): Pick<TurnOptions, "repo" | "keys"> {
+    const repo = this.store.project(projectId)?.path;
+    return repo ? { repo, keys: agentKeys(repo)?.keys } : {};
   }
 
   private modelFor(t: Thread): string | undefined {

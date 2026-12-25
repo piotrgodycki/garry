@@ -15,6 +15,7 @@ garry-ui/AGENTS.md
 .env.local
 .env.*
 !.env.example
+!.env.agents.example
 *.key
 *.pem
 # logs and temp

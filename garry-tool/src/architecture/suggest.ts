@@ -1,4 +1,7 @@
 import { spawn } from "node:child_process";
+import { agentEnv } from "../threads/agent.js";
+import { envRules } from "../threads/agent-keys.js";
+import { defaultBilling } from "../threads/settings.js";
 import {
   CAPABILITIES,
   COMPONENTS,
@@ -110,10 +113,12 @@ export async function aiSuggestions(
     PROMPT(arch, services, checkArchitecture(arch, services), goal.slice(0, 2000)),
     "--output-format",
     "json",
+    "--disallowedTools",
+    envRules().join(","),
     ...(opts.model ? ["--model", opts.model] : []),
   ];
   const text = await new Promise<string>((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"], env: process.env });
+    const child = spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"], env: agentEnv(process.env, defaultBilling() === "plan") });
     let out = "";
     let err = "";
     child.stdout.on("data", (d) => (out += d));

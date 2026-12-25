@@ -116,6 +116,22 @@ try {
   expect("who works on it: three ways, each explained", how.length === 3 && how.every((h) => h.split("\n").filter(Boolean).length >= 2), how.join(" | "));
   expect("the fields are labelled, not only hinted", (await job.getByRole("textbox", { name: "What should change?" }).count()) === 1);
 
+  // test keys: made from the repository's settings, and what is wrong with them is said on Build
+  await job.getByRole("button", { name: /settings/i }).click();
+  const testKeys = page.getByRole("group", { name: "test keys for agents" });
+  await testKeys.getByRole("button", { name: "Make .env.agents" }).click();
+  await testKeys.getByText("No keys in .env.agents yet").waitFor();
+  writeFileSync(join(repo, ".env.agents"), "STRIPE_API_KEY=sk_live_abc\nANTHROPIC_API_KEY=sk-ant-x\n");
+  await page.goto(`${base}/build`);
+  const notice = page.getByRole("status", { name: "test keys to look at" });
+  await notice.waitFor();
+  const said = await notice.innerText();
+  expect(
+    "a live key and an Anthropic key are said on Build, without their values",
+    /STRIPE_API_KEY looks like a production key/.test(said) && /ANTHROPIC_API_KEY is refused/.test(said) && !/sk_live|sk-ant/.test(said),
+    said,
+  );
+
   await page.goto(`${base}/build`);
   await page.getByRole("link", { name: "Feature pipeline" }).click();
   await page
