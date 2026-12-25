@@ -85,6 +85,24 @@ expect(
   w.disallowed.join(","),
 );
 expect("a writer still cannot push", w.disallowed.includes("Bash(git push:*)"));
+// --- no way around a hook ---
+expect(
+  "an agent is refused git commit by name, and git config and git -c, so it has no way to skip or switch off a hook",
+  ["Bash(git commit:*)", "Bash(git config:*)", "Bash(git -c:*)"].every((d) => w.disallowed.includes(d)),
+  w.disallowed.join(","),
+);
+expect("an agent is told that --no-verify is forbidden", /--no-verify/.test(w.system) && /never/i.test(w.system), w.system.slice(0, 300));
+// Garry's own commit runs the repository's hooks: one that refuses stops it
+writeFileSync(join(repo, ".git", "hooks", "pre-commit"), "#!/bin/sh\necho 'the hook says no'\nexit 1\n", { mode: 0o755 });
+let refusedBy = "";
+try {
+  threads.commit(writer.id, "add a line");
+} catch (e) {
+  refusedBy = e instanceof Error ? e.message : String(e);
+}
+expect("Garry's commit runs the repository's hooks and stops when one refuses", /hook says no/.test(refusedBy), refusedBy.slice(0, 200));
+expect("and nothing was committed past it", execFileSync("git", ["log", "--oneline"], { cwd: w.cwd }).toString().trim().split("\n").length === 1);
+writeFileSync(join(repo, ".git", "hooks", "pre-commit"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
 expect("a writer gets the model its role is routed to", w.model === "claude-haiku-5-5", String(w.model));
 expect("a writer runs in the work's own copy", w.cwd.includes("worktrees"), w.cwd);
 
