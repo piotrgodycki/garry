@@ -1,123 +1,73 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/garry-logo-dark.svg" />
-    <img src="assets/garry-logo.svg" alt="Garry logo" width="300" height="88" />
+    <img src="assets/garry-logo.svg" alt="Garry" width="300" height="88" />
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/piotrgodycki/garry/actions/workflows/ci.yml"><img src="https://github.com/piotrgodycki/garry/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D22-0ea5e9" alt="Node >=22" />
-  <img src="https://img.shields.io/badge/TypeScript-strict-6366f1" alt="TypeScript strict" />
-  <img src="https://img.shields.io/badge/design-contract%20first-0ea5e9" alt="contract first" />
-  <img src="https://img.shields.io/badge/security-npm%20audit%20%2B%20Semgrep-6366f1" alt="security npm audit plus Semgrep" />
-  <img src="https://img.shields.io/badge/roadmap-phase%204%2F9-111827" alt="roadmap phase 4 of 9" />
+  <b>One supervisor agent you talk to. A crew of agents that builds, reviews and tests.</b><br />
+  Garry takes a feature from an idea to draft pull requests across your repositories, contract first, and never merges.
 </p>
 
-# Garry
+<p align="center">
+  <a href="https://github.com/piotrgodycki/garry/actions/workflows/ci.yml"><img src="https://github.com/piotrgodycki/garry/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/piotrgodycki/garry?color=d9573a" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/github/last-commit/piotrgodycki/garry?color=17181b" alt="Last commit" />
+  <img src="https://img.shields.io/badge/status-early%20development-a16207" alt="Status: early development" />
+  <a href="https://github.com/piotrgodycki/garry/pulls"><img src="https://img.shields.io/badge/PRs-welcome-15803d" alt="Pull requests welcome" /></a>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D22-5fa04e?logo=nodedotjs&logoColor=white" alt="Node.js 22 or newer" />
+  <img src="https://img.shields.io/badge/pnpm-10-f69220?logo=pnpm&logoColor=white" alt="pnpm 10" />
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white" alt="TypeScript, strict" />
+  <img src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/Electron-macOS-2b2e3a?logo=electron&logoColor=white" alt="Electron on macOS" />
+  <img src="https://img.shields.io/badge/Expo-iOS-000020?logo=expo&logoColor=white" alt="Expo on iOS" />
+  <img src="https://img.shields.io/badge/agents-Claude%20Code-d97757?logo=claude&logoColor=white" alt="Agents: Claude Code" />
+  <img src="https://img.shields.io/badge/security-pnpm%20audit%20%2B%20Semgrep-17181b" alt="Security: pnpm audit and Semgrep" />
+</p>
 
-Garry is a single supervisor agent that a human talks to. It drives each feature
-through the full AI software development lifecycle and delegates every stage to
-specialized subagents, one per repository, while a Contract Registry keeps the
-services aware of each other. The starting point is microfrontends (React 19 with
-Vite and Module Federation). The longer term target is any microservice, each with
-its own repository, database and stack.
+<p align="center">
+  <a href="#how-it-works">How it works</a> |
+  <a href="#quick-start">Quick start</a> |
+  <a href="#a-tour">A tour</a> |
+  <a href="#build-with-agents">Build with agents</a> |
+  <a href="#apps">Apps</a> |
+  <a href="#guides">Guides</a> |
+  <a href="./ARCHITECTURE.md">Architecture</a>
+</p>
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png" />
+    <img src="docs/screenshots/hero-light.png" alt="Garry's Live page on the desktop, and the iPhone app beside it" width="100%" />
+  </picture>
+</p>
 
-## Screenshots
+## Why Garry
 
-**Live** is mission control: every agent of the project as a lane on a
-timeline, built from what the agents actually did (working, waiting on you,
-ready, failed), with a now line running through. What needs you sits beside
-it in the agent's own words, and you answer right there; an agent that stopped
-gets **Let it fix**. Pick a lane (or J and K) to follow it step by step, with
-what it has cost.
+- **One conversation.** You talk to Garry; it delegates every stage of the software development lifecycle to specialized agents, one per repository.
+- **Contract first.** A Contract Registry keeps services aware of each other: the contract is updated and validated before any code is touched.
+- **You stay in charge.** Agents never push, Garry never merges, and a step that cannot be undone waits for your yes.
+- **Work you can trust.** The project's checks run after every turn of an agent, kept away from your secrets (and, if you choose, the network); red goes back to the agent, green is ready for review.
+- **Costs under control.** Agents use your Claude plan by default, with limits on a turn's length and cost, a budget for the day, and **Stop all**.
+- **Everywhere you are.** A dashboard in the browser, a desktop app for macOS, an iPhone app and a CLI, all on one local server.
 
-![Live](docs/screenshots/live.png)
+It starts with microfrontends (React 19, Vite and Module Federation) and also handles backend services, each with its own repository, database and stack.
 
-Every page sits in the same frame: a narrow **rail** with every page as an
-icon (Live carries a badge with what needs you, your projects are squares to
-switch between), a **top bar** with the project, the page and Garry at a
-glance (need you, working, ready), and **Garry's field** floating at the foot
-of every page. Type, or dictate (the microphone, or **Cmd/Ctrl+J**), and Enter
-puts the message in line: Garry works on one message at a time, in one
-conversation per repository so it remembers, and sending more never
-interrupts the work in progress. What runs, what waits (with its place in
-line, and a cross to drop it) and what Garry answered sit just above the
-field. **Cmd/Ctrl+K** focuses it; a page's name goes to that page, and the
-arrows pick separate work in Build instead. A slash starts a command:
-`/remember` (Garry and every agent in the project keep it in mind; see
-**Memory**), `/forget`, `/memory`, `/new`, `/pair`, `/stop`, `/help`. Paper by day, graphite by night; colour only ever means a
-state. Every page title has its icon, Garry's crew has an icon per role (the
-analyst's spec, the developer's code, the reviewer's lens) on a tile in its
-state's colour, and empty pages show a picture instead of a blank: sprouts in
-the soil when you are caught up, the repository box waiting for a cable. Inputs
-and text are sized for long working sessions.
+> [!NOTE]
+> Garry is in early development. CI runs every agent flow against a stand-in for Claude Code; `pnpm -C garry-tool real-agent` checks the same limits against the real one and is not part of CI. The CLI is not on npm yet: run it from source.
 
-**The feature pipeline** (in Build) shows a feature's orchestration from left
-to right, each stage with the agent and model doing it for Garry and for
-every service.
-
-![Feature pipeline](docs/screenshots/pipeline.png)
-
-**Architecture**: services and the platforms they run on, joined like puzzle
-pieces, on a board for the whole project and one for each repository. The
-board takes the whole screen, with its own controls along the top (which
-board, the wizard, ready-made architectures, reset). A wizard
-builds a board from a few plain questions (who uses it, where it runs, what data
-it keeps, what else it needs) and opens again with your answers to change them;
-the board stays editable by hand. Logos, relations in words, proxies marked,
-ready-made architectures to start from, a reset per board after you confirm, and
-Garry saying what is missing. Platforms include AWS, Cloudflare, Vercel,
-Supabase, Kubernetes, your own servers (with a reverse proxy), Akamai and Fastly,
-and Adobe Experience Manager (AEM Author, AEM Publish, Dispatcher, Adobe CDN,
-Edge Delivery Services, Document Authoring, AEM Assets, App Builder, I/O Events).
+## How it works
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/architecture-board-dark.png" />
-  <img src="docs/screenshots/architecture-board-light.png" alt="Architecture board" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/how-it-works-dark.svg" />
+  <img src="assets/how-it-works-light.svg" alt="You describe a feature; Garry takes it through spec, plan, design, implement, review, test and integrate with an agent per repository; you review and merge the draft pull requests" width="100%" />
 </picture>
 
-The dashboard's menu follows the work: **Work** (Dashboard, Live, Build, Pull
-requests) is the idea, the agents building it and what it ships as; **Project**
-(Services, Architecture, Stacks, Layers, Files) is what it happens in; **Garry**
-(Skills, Model routing, Settings) is how Garry works. Every page uses the whole
-width of the screen and works on a phone, where the rail becomes a menu in a
-drawer.
-
-<table>
-  <tr>
-    <td width="50%"><b>Build</b>: describe a change, an agent works on it in its own branch.<br><img src="docs/screenshots/build.png" alt="Build" /></td>
-    <td width="50%"><b>A piece of work</b>: the conversation, the diff, commit and pull request.<br><img src="docs/screenshots/thread.png" alt="A thread" /></td>
-  </tr>
-  <tr>
-    <td><b>Dashboard</b>: ideas, agents at work, shipped.<br><img src="docs/screenshots/dashboard.png" alt="Dashboard" /></td>
-    <td><b>Architecture</b>: the whole page, with the blocks to add.<br><img src="docs/screenshots/architecture.png" alt="Architecture page" /></td>
-  </tr>
-  <tr>
-    <td><b>Stacks</b>: the technologies each service is built with.<br><img src="docs/screenshots/stacks.png" alt="Stacks" /></td>
-    <td><b>Model routing</b>: which agent and model handle each stage.<br><img src="docs/screenshots/routing.png" alt="Model routing" /></td>
-  </tr>
-  <tr>
-    <td><b>Settings</b>: projects (export and import) and the GitHub connection.<br><img src="docs/screenshots/settings.png" alt="Settings" /></td>
-    <td><b>Layers</b>: skills, stacks and notes for the project, a repository or a service, and what an agent ends up with.<br><img src="docs/screenshots/layers.png" alt="Layers" /></td>
-  </tr>
-</table>
-
-## Packages
-
-| Package | Role |
-|---|---|
-| `garry-tool` (`garry` on npm, the only published package) | the `garry` CLI plus the HTTP server (REST and SSE); also the registry schemas and validation (`src/registry/schema`), the pre-installed skills (`skills/`) and the test registries (`testdata/registry`) |
-| `garry-ui` | the dashboard (Vite and React), served by `garry serve` |
-| `garry-desktop` | the desktop app for macOS (Electron, with `garry serve` built in) |
-| `garry-mobile` | the app for iOS (Expo, React Native) |
-| `garry-client` | typed client for the server (REST, live stream, pairing), used by the mobile app |
-
-The packages are a pnpm workspace. This repo uses **pnpm only**. The CLI is
-published to npm as [`garry`](https://www.npmjs.com/package/garry), with the
-registry and skills code bundled in: `npx garry --help`.
+A feature's pipeline is composed from the skills manifest, ordered by the service dependency graph, and routed stage by stage to an agent and a model (**Model routing**; by default Opus thinks, Sonnet writes and reviews, Haiku tests). The run stops at its gates and waits for a person. The full design is in [ARCHITECTURE.md](./ARCHITECTURE.md), the stages in [The Garry SDLC](./docs/sdlc.md), and how agents work together in [docs/agents.md](./docs/agents.md).
 
 ## Quick start
 
@@ -126,125 +76,136 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` starts the whole app for development: the server on
-http://localhost:8123 and the UI with hot reload on http://localhost:3000.
+`pnpm dev` starts the server on http://localhost:8123 and the dashboard with hot reload on http://localhost:3000. This repository uses **pnpm only** and needs Node.js 22 or newer.
 
-Garry starts empty: there is no sample data. Add your services in the dashboard
-(Services, Add service) or with `garry service add`, optionally on a tech stack
-you compose first (Stacks, or `garry stack add`), and lay out how they fit together
-with the platforms they run on (Architecture); they go to `./registry` when
-it has a `catalog/`, else to `~/.garry/registry`. Then create a feature (New
-feature on the dashboard or the phone, or Make it a feature on a captured idea,
-or `garry feature new`) and watch its pipeline.
+Garry starts empty: there is no sample data. Add your services in the dashboard (Services, Add service) or with `garry service add`, optionally on a tech stack you compose first (Stacks, or `garry stack add`), and lay out how they fit together (Architecture). They go to `./registry` when it has a `catalog/`, else to `~/.garry/registry`. Then create a feature (New feature, or `garry feature new`) and watch its pipeline.
 
-Without development tools, `pnpm -C garry-ui build` once and `pnpm serve`: the
-server hosts the dashboard and the API together on http://localhost:8123 (the npm
-package ships the dashboard built, so `npx garry serve` does the same).
+Without development tools, `pnpm -C garry-ui build` once and `pnpm serve`: the server hosts the dashboard and the API together on http://localhost:8123.
 
-Configuration is optional: copy [`.env.example`](./.env.example) to `.env.local`
-and fill in what you need. GitHub needs no file at all: paste a token in Settings
-(GitHub) or with `garry github login`, or sign in with the GitHub CLI.
+Configuration is optional: copy [`.env.example`](./.env.example) to `.env.local` and fill in what you need. GitHub needs no file at all: paste a token in Settings (GitHub) or with `garry github login`, or sign in with the GitHub CLI.
 
-## Projects
+## A tour
 
-Everything one product is made of (services, contracts, features, stacks,
-routing, the architecture board, and the repositories agents work on) lives in
-a Garry project. Switch projects at the top of the sidebar; export one to a
-single `.garry.json` file and import it on another computer (Settings,
-Projects, or `garry project export` / `import`). See [docs/cli-more.md](./docs/cli-more.md#garry-project).
+**Live** is mission control: every agent of the project as a lane on a timeline, built from what the agents actually did (working, waiting on you, ready, failed). What needs you sits beside it in the agent's own words, and you answer right there.
 
-## Layers: what agents are given
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/live-dark.png" />
+  <img src="docs/screenshots/live-light.png" alt="Live: what needs you, and every agent as a lane on a timeline" />
+</picture>
 
-What an agent knows about your project comes in layers: **project > repository
-> service**. Skills, stacks and the team's notes are set once for the project,
-changed per repository and added to per service. An agent gets the sum of the
-layers, along with the architecture boards. Skills can be installed for one
-project, repository or service. See [docs/layers.md](./docs/layers.md).
+Every page sits in the same frame: a rail with every page, a top bar with the project and Garry at a glance (need you, working, ready, **Stop all**), and **Garry's field** at the foot of every page. Type or dictate (**Cmd/Ctrl+J**), and Enter puts the message in line; Garry works on one message at a time, in one conversation per repository. **Cmd/Ctrl+K** focuses the field, a page's name goes to that page, and a slash starts a command (`/remember`, `/forget`, `/memory`, `/new`, `/pair`, `/stop`, `/stopall`, `/resume`, `/help`). Paper by day, graphite by night; colour only ever means a state.
 
-## Build with agents (the IDE)
+**The feature pipeline** shows a feature's orchestration from left to right, each stage with the agent and model doing it for Garry and for every service.
 
-In **Build** you give work to agents (Claude Code, on your own Claude plan) and
-watch it happen. Every piece of work gets its own branch and git worktree. An
-agent's work goes through the project's checks, it asks you before a step that
-cannot be undone, and it runs within the limits you set for the repository. You
-read the diff, commit and open the pull request, or let Garry do that for work
-that passed the checks and a review. Garry never merges. See
-[Build with agents](./docs/build.md) and
-[Project settings](./docs/project-settings.md).
+![The feature pipeline](docs/screenshots/pipeline.png)
 
-## Platforms
+**Architecture** is a board of services and the platforms they run on, joined like puzzle pieces, for the whole project and for each repository. A wizard builds a board from a few plain questions, ready-made architectures give a start, and the board stays editable by hand. Platforms include AWS, Cloudflare, Vercel, Supabase, Kubernetes, your own servers, Akamai, Fastly and Adobe Experience Manager.
 
-The apps ship for **macOS** and **iOS** for now, where Touch ID and Face ID guard
-them. The `garry` CLI and the dashboard in the browser run on macOS, Windows and
-Linux, and the iPhone app pairs with a Garry server on any of them. Windows,
-Linux and Android apps (and biometrics there):
-[#19](https://github.com/piotrgodycki/garry/issues/19).
-
-## Desktop app
-
-`garry-desktop` is Garry as an app for macOS: the dashboard in
-its own window with the server built in, so there is nothing else to install or
-start. File, Open Project picks the folder with your registry; Devices, Allow Phones
-and Other Computers, then Pair a Device, shows the pairing QR code.
-
-- Installers: every release attaches them to its
-  [GitHub release](https://github.com/piotrgodycki/garry/releases): `.dmg` for macOS
-  (Apple silicon and Intel).
-  Actions, Desktop, Run workflow builds them for any commit as a workflow artifact.
-- **Touch ID** (Macs with Touch ID): the app opens locked, locks again when the
-  screen locks, the Mac sleeps or after ten idle minutes (or Devices, Lock Garry),
-  and asks for Touch ID before it starts new work, commits or opens a pull request.
-  Devices, Require Touch ID turns it off (with Touch ID).
-- **In the menu bar**: Garry's G shows whether an agent is working (moving
-  dots), needs you (! with how many beside it: a question at the end of its
-  turn, or it stopped) or has work ready for review (a tick). Its menu lists
-  the work and opens it; notifications say when something becomes ready or
-  needs you, and the Dock icon carries the count. The same status is
-  `GET /api/status`.
-- From source: `pnpm desktop` builds the app and starts it (Electron is downloaded
-  on the first run).
-- The installers are not code signed yet. macOS then says the app "cannot be
-  opened": right click it, Open, or run `xattr -cr /Applications/Garry.app`.
-  Signing starts as soon as
-  the `CSC_LINK` and `CSC_KEY_PASSWORD` secrets (and for macOS notarization
-  `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`) are set.
-
-## Mobile app
-
-`garry-mobile` is Garry on your phone, in the same look as the dashboard. Its
-home screen starts with what needs you, in the agent's own words, answered
-right there (or **Let it fix** for an agent that stopped; sprouts in the
-soil when nothing waits), then the agents at work with their icons and
-states, then the features and the stage each is at. A feature shows its work
-log and its pull requests; a piece of work shows the conversation, its
-changes, commit and pull request. New feature creates one (what it is,
-the goal, the services and contracts it touches), New work starts an agent in a
-project. It talks to the server on your
-computer over your Wi-Fi (or Tailscale), after pairing once with a QR code.
-
-1. On the computer: `pnpm serve --host 0.0.0.0` (or `garry serve --host 0.0.0.0`),
-   or in the desktop app Devices, Allow Phones and Other Computers. A pairing QR
-   code is shown; `garry pair` shows a new one.
-2. Run the app: install **Expo Go** from the App Store, then `pnpm mobile` on the
-   computer and scan the QR code it prints with the camera. The phone must be on
-   the same network.
-3. In the app, scan Garry's pairing QR code. The phone gets its own key, kept in
-   the iOS keychain; `garry devices revoke <id>` cuts it off.
-
-Face ID, notifications on the iPhone and App Store builds: [docs/mobile.md](./docs/mobile.md).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/architecture-board-dark.png" />
+  <img src="docs/screenshots/architecture-board-light.png" alt="The architecture board" />
+</picture>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/iphone-light.png" alt="The iPhone app by day" /></td>
-    <td width="50%"><img src="docs/screenshots/iphone-dark.png" alt="The iPhone app at night" /></td>
+    <td width="50%"><b>Build</b>: describe a change, an agent works on it in its own branch.<br /><img src="docs/screenshots/build.png" alt="Build" /></td>
+    <td width="50%"><b>A piece of work</b>: the conversation, the diff, commit and pull request.<br /><img src="docs/screenshots/thread.png" alt="A piece of work" /></td>
+  </tr>
+  <tr>
+    <td><b>Dashboard</b>: ideas, agents at work, shipped.<br /><img src="docs/screenshots/dashboard.png" alt="Dashboard" /></td>
+    <td><b>Architecture</b>: the whole page, with the blocks to add.<br /><img src="docs/screenshots/architecture.png" alt="Architecture" /></td>
+  </tr>
+  <tr>
+    <td><b>Stacks</b>: the technologies each service is built with.<br /><img src="docs/screenshots/stacks.png" alt="Stacks" /></td>
+    <td><b>Model routing</b>: which agent and model handle each stage.<br /><img src="docs/screenshots/routing.png" alt="Model routing" /></td>
+  </tr>
+  <tr>
+    <td><b>Settings</b>: projects (export and import) and the GitHub connection.<br /><img src="docs/screenshots/settings.png" alt="Settings" /></td>
+    <td><b>Layers</b>: what an agent is given, per project, repository and service.<br /><img src="docs/screenshots/layers.png" alt="Layers" /></td>
   </tr>
 </table>
 
-## Guides
+The pictures come from the real dashboard and phone app, run against a demo project with a stand-in for the agents (`pnpm -C garry-tool readme-shots`).
 
-- [The Garry SDLC](./docs/sdlc.md): how a feature goes from an idea to production,
-  stage by stage, and what you do at each one.
-- [The garry CLI](./docs/cli.md): every command with its options and examples.
+## Build with agents
+
+In **Build** you give work to agents (Claude Code) and watch it happen. Add a repository from GitHub or a folder on this computer, say what should change, and choose who works on it: one agent, an agent and a reviewer, or several steps in a row.
+
+- **Isolated.** Every piece of work gets its own branch and git worktree, so your checkout is never touched.
+- **Checked.** One command of yours (types, lint, tests) runs after every turn, with no secrets and, if you choose, no network. A red result goes back to the agent a few times before the work waits for you.
+- **Honest about how a turn ended.** Done, a question for you, or a request for your yes before deleting data, adding a dependency or changing a contract.
+- **Guarded.** A reviewer cannot edit, skills are read-only, no agent can skip or switch off a hook (`--no-verify` is refused), and agents have no push tool.
+- **As autonomous as you allow.** By default you commit and open pull requests. Raise the level per repository and Garry commits work that passed the checks and a review, or opens a draft pull request as well. It never merges.
+- **Reviewed regularly.** Build reminds you when a repository's full quality review is due (every 7 days by default) and starts it with one press; Garry never starts it by itself.
+
+### Limits and cost
+
+Agents use only the Claude plan Claude Code is signed in with: no API key reaches them unless you opt in, per repository or with `GARRY_BILLING=any`. Everything is set in the interface, per repository:
+
+| Limit | Default |
+|---|---|
+| Who pays | the Claude plan only |
+| Most a turn may cost | 2 dollars |
+| Budget for a day | 15 dollars |
+| Longest turn | 20 minutes |
+| Agents at once | 2 |
+| Times red checks go back to the agent | 2 |
+
+`garry usage` and a repository's settings show what was used, by day, model, role and who paid. Details: [Build with agents](./docs/build.md), [Project settings](./docs/project-settings.md) and [Quality](./docs/quality.md).
+
+## Projects and layers
+
+Everything one product is made of (services, contracts, features, stacks, routing, the architecture board and the repositories agents work on) lives in a Garry project. Switch projects in the rail; export one to a single `.garry.json` file and import it on another computer (Settings, or `garry project export` / `import`). See [docs/cli-more.md](./docs/cli-more.md#garry-project).
+
+What an agent knows about your project comes in layers: **project > repository > service**. Skills, stacks and the team's notes are set once for the project, changed per repository and added to per service, and an agent gets the sum. See [docs/layers.md](./docs/layers.md).
+
+## Apps
+
+| Where | What |
+|---|---|
+| Browser | the dashboard, on macOS, Windows and Linux |
+| CLI | `garry`, on macOS, Windows and Linux |
+| macOS | the desktop app, with the server built in and Touch ID |
+| iOS | the iPhone app, paired with a Garry server on any computer, with Face ID |
+
+Windows, Linux and Android apps: [#19](https://github.com/piotrgodycki/garry/issues/19).
+
+### Desktop
+
+`garry-desktop` is Garry as an app for macOS: the dashboard in its own window with the server built in. File, Open Project picks the folder with your registry; Devices, Allow Phones and Other Computers, then Pair a Device, shows the pairing QR code.
+
+- **Run it**: `pnpm desktop` builds the app from source and starts it. Actions, Desktop, Run workflow builds a `.dmg` (Apple silicon and Intel) for any commit; releases attach the same installers.
+- **Touch ID**: the app opens locked, locks again when the screen locks, the Mac sleeps or after ten idle minutes, and asks for Touch ID before it starts new work, commits or opens a pull request.
+- **In the menu bar**: Garry's G shows whether an agent is working, needs you or has work ready for review; notifications say when that changes. The same status is `GET /api/status`.
+- The installers are not code signed yet: right click the app, Open, or run `xattr -cr /Applications/Garry.app`. Signing starts once the `CSC_LINK` and `CSC_KEY_PASSWORD` secrets (and Apple's notarization secrets) are set.
+
+### Mobile
+
+<table>
+  <tr>
+    <td width="26%"><img src="docs/screenshots/iphone-light.png" alt="The iPhone app by day" /></td>
+    <td width="26%"><img src="docs/screenshots/iphone-dark.png" alt="The iPhone app at night" /></td>
+    <td>
+      <code>garry-mobile</code> is Garry on your phone, in the same look as the dashboard: what needs you first, answered right there, then the agents at work and the features with the stage each is at. It talks to the server on your computer over your Wi-Fi (or Tailscale), after pairing once with a QR code.
+      <ol>
+        <li>On the computer: <code>pnpm serve --host 0.0.0.0</code>, or in the desktop app Devices, Allow Phones and Other Computers. A pairing QR code is shown; <code>garry pair</code> shows a new one.</li>
+        <li>Install <b>Expo Go</b> on the phone, run <code>pnpm mobile</code> on the computer and scan the QR code it prints.</li>
+        <li>In the app, scan Garry's pairing QR code. The phone gets its own key, kept in the iOS keychain; <code>garry devices revoke &lt;id&gt;</code> cuts it off.</li>
+      </ol>
+      Face ID, notifications and App Store builds: <a href="./docs/mobile.md">docs/mobile.md</a>.
+    </td>
+  </tr>
+</table>
+
+## Packages
+
+| Package | Role |
+|---|---|
+| `garry-tool` | the `garry` CLI and the HTTP server (REST and SSE), with the registry schemas, the pre-installed skills and the test registries; the one package built for npm, as `garry` |
+| `garry-ui` | the dashboard (Vite and React), served by `garry serve` |
+| `garry-desktop` | the desktop app for macOS (Electron, with `garry serve` built in) |
+| `garry-mobile` | the app for iOS (Expo, React Native) |
+| `garry-client` | typed client for the server (REST, live stream, pairing), used by the mobile app |
 
 ## Commands
 
@@ -254,44 +215,34 @@ Face ID, notifications on the iPhone and App Store builds: [docs/mobile.md](./do
 | `pnpm serve` | server only, on :8123 |
 | `pnpm ui` | UI only with hot reload, on :3000 (needs the server) |
 | `pnpm desktop` | build and start the desktop app |
-| `pnpm mobile` | start the mobile app for Expo Go (scan the QR code with your phone) |
-| `pnpm garry repos` | the repositories of the active project (`add <path>` adds one) |
+| `pnpm mobile` | start the mobile app for Expo Go |
+| `pnpm garry <command>` | the CLI from source, for example `pnpm garry repos` or `pnpm garry usage` |
 | `pnpm scaffold` | the interactive scaffolding wizard |
 | `pnpm -r typecheck` | type check every package |
+| `pnpm lint` and `pnpm format:check` | lint and formatting, as CI runs them |
 | `pnpm -C garry-tool check:registry <dir>` | validate a registry (for example `testdata/registry/frontend`) |
 | `pnpm -C garry-tool check:skills` | validate the skills manifest |
-| `pnpm -C garry-tool readme-shots` | retake the README's screenshots (after `pnpm -C garry-ui build` and `pnpm -C garry-mobile export:web`) |
+| `pnpm -C garry-tool readme-shots` | retake this README's pictures (after `pnpm -C garry-ui build` and `pnpm -C garry-mobile export:web`) |
+
+## Guides
+
+- [The Garry SDLC](./docs/sdlc.md): how a feature goes from an idea to production, stage by stage.
+- [The garry CLI](./docs/cli.md) and [more commands](./docs/cli-more.md): every command with its options.
+- [Build with agents](./docs/build.md) and [Project settings](./docs/project-settings.md): giving work to agents, and what Garry may do in a repository.
+- [How Garry's agents work together](./docs/agents.md) and [Quality](./docs/quality.md): who starts whom, and what keeps the work honest.
+- [Security](./docs/security.md) and [CI](./docs/ci.md): how your code, tokens and devices are kept safe, and what every push runs.
+- [Roadmap](./docs/roadmap.md) and [Architecture](./ARCHITECTURE.md).
 
 ## Continuous integration and security
 
-Every push and pull request runs the checks in
-[`.github/workflows/ci.yml`](./.github/workflows/ci.yml): typecheck, the registry
-and skills, the browser tests of the dashboard and the iPhone app, the package,
-the dash guard and a security review. How each works, publishing to npm, how
-skills reach the team, the AI review and the screenshots on pull requests:
-[docs/ci.md](./docs/ci.md). How Garry keeps your code, tokens and devices safe:
-[docs/security.md](./docs/security.md).
-
-## Keeping files small for agents
-
-Agents read whole files; past about 5,000 tokens they skim, miss things and
-edit the wrong place. A pre-commit hook refuses a staged file over 5,000 tokens
-(counted as bytes / 4) and says how to split it; lockfiles, generated code and
-binaries are left alone. It runs in this repository (`pnpm install` turns it
-on), Garry runs the same check before it commits an agent's work in your
-projects (Build, the project's settings, 0 turns it off), and
-`garry hooks install` adds it to any repository. See
-[docs/cli-more.md](./docs/cli-more.md#garry-hooks).
+Every push and pull request runs [`ci.yml`](./.github/workflows/ci.yml): lint and format, typecheck, the registry and skills, the browser tests of the dashboard and the iPhone app, the agent flows, the package, the dash guard and a security review (`pnpm audit` and Semgrep). Pull requests also get an AI review and screenshots.
 
 ## Conventions
 
-- English only, with plain ASCII punctuation. No em dashes. The dash guard enforces
-  this in CI.
-- Contract first: nothing touches code until the contract in the registry is updated
-  and validated.
-- One Garry: the worm's shape lives in `garry-ui/app/GarryMark.tsx`; the logo, the
-  favicon and the Mac and iPhone app icons are drawn from it by
-  `pnpm -C garry-tool brand`, and CI fails if a committed one differs.
+- English only, with plain ASCII punctuation. No em dashes. The dash guard enforces this in CI.
+- Contract first: nothing touches code until the contract in the registry is updated and validated.
+- Small files for agents: a pre-commit hook refuses a staged file over 5,000 tokens and says how to split it. Garry runs the same check on agents' work, and `garry hooks install` adds it to any repository ([details](./docs/cli-more.md#garry-hooks)).
+- One Garry: the worm's shape lives in `garry-ui/app/GarryMark.tsx`; the logo, the favicon and the app icons are drawn from it by `pnpm -C garry-tool brand`, and CI fails if a committed one differs.
 
 ## License
 
