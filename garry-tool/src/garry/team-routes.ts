@@ -22,7 +22,7 @@ export const teamRoutes: RouteGroup = async (req, res, path, { services: { teams
       return json(res, 200, { pairs: teams.pairs().filter((p) => inProject(p.projectId)), chains: teams.chains().filter((c) => inProject(c.projectId)) });
     if (m === "POST" && path === "/api/pairs") {
       const b = (await readBody(req)) as { task?: string; projectId?: string; rounds?: number };
-      return json(res, 200, teams.startPair(repoOf(b.projectId), String(b.task ?? ""), b.rounds === undefined ? 3 : Number(b.rounds)));
+      return json(res, 200, teams.startPair(repoOf(b.projectId), String(b.task ?? ""), b.rounds === undefined ? 2 : Number(b.rounds)));
     }
     if (m === "POST" && path === "/api/chains") {
       const b = (await readBody(req)) as { steps?: unknown; name?: string; projectId?: string; after?: string };

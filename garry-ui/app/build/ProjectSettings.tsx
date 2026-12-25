@@ -4,6 +4,7 @@ import { client } from "../lib/client";
 import styles from "./build.module.css";
 import GithubHome from "./GithubHome";
 import Usage from "./Usage";
+import Link from "../lib/router";
 
 const MODES: { id: ProjectSettings["push"]; label: string; hint: string }[] = [
   { id: "ask", label: "Ask first", hint: "Garry shows the branch, the remote and the commits and waits for your yes." },
@@ -172,7 +173,7 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
           max={240}
           disabled={readOnly}
           aria-label="longest turn in minutes"
-          value={draft.turnMinutes ?? 30}
+          value={draft.turnMinutes ?? 20}
           onChange={(e) => set({ turnMinutes: Number(e.target.value) })}
         />
         <span className={styles.meta}>A turn that takes longer is stopped and waits for you. 0 is no limit.</span>
@@ -186,7 +187,7 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
           max={20}
           disabled={readOnly}
           aria-label="agents at work at once"
-          value={draft.maxAgents ?? 3}
+          value={draft.maxAgents ?? 2}
           onChange={(e) => set({ maxAgents: Number(e.target.value) })}
         />
         <span className={styles.meta}>In this repository. More work waits for a free agent. 0 is no limit.</span>
@@ -200,7 +201,7 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
           step={1}
           disabled={readOnly}
           aria-label="budget for a day in dollars"
-          value={draft.dailyBudgetUsd ?? 0}
+          value={draft.dailyBudgetUsd ?? 15}
           onChange={(e) => set({ dailyBudgetUsd: Number(e.target.value) })}
         />
         <span className={styles.meta}>
@@ -214,15 +215,15 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
           className="input"
           disabled={readOnly}
           aria-label="who pays for the agents"
-          value={draft.billing ?? "any"}
+          value={draft.billing ?? "plan"}
           onChange={(e) => set({ billing: e.target.value as ProjectSettings["billing"] })}
         >
-          <option value="any">Whatever Claude Code finds</option>
           <option value="plan">The Claude plan only</option>
+          <option value="any">The API, when a key is set</option>
         </select>
         <span className={styles.meta}>
-          Claude Code uses an API key from the environment before the plan it is signed in with, and bills the API for it. Plan only keeps such keys away from
-          the agents.
+          Plan only keeps API keys away from the agents. With the API, Claude Code uses a key from the environment before the plan and bills the API for every
+          turn: the limits here are then what you pay. Which model does which stage is set in <Link href="/routing">Routing</Link>.
         </span>
       </label>
       <label className={styles.field}>
@@ -234,7 +235,7 @@ export default function ProjectSettingsPanel({ projectId }: { projectId: string 
           step={0.5}
           disabled={readOnly}
           aria-label="most a turn may cost in dollars"
-          value={draft.turnBudgetUsd ?? 0}
+          value={draft.turnBudgetUsd ?? 2}
           onChange={(e) => set({ turnBudgetUsd: Number(e.target.value) })}
         />
         <span className={styles.meta}>Claude Code stops a turn that goes over, by its own estimate. 0 is no stop.</span>

@@ -5,6 +5,7 @@ import { gateFix, gateSummary, runGate, type GateRunner, type RunningGate } from
 import { git } from "../threads/git.js";
 import { projectFor, recordTurn } from "../threads/ledger.js";
 import { overBudget } from "../threads/limits.js";
+import { DEFAULT_SETTINGS } from "../threads/settings.js";
 import { basename } from "node:path";
 import { describe, type Delegate, type Task, type TaskResult } from "./delegate.js";
 import { turnOutcome } from "../status/outcome.js";
@@ -103,7 +104,7 @@ export class LiveDelegate implements Delegate {
       sessionId = turn.sessionId;
       if (turn.limit) return { outcome: "ask", said: turn.limit };
       if (turn.timedOut) {
-        const m = settings?.turnMinutes ?? 0;
+        const m = settings?.turnMinutes ?? DEFAULT_SETTINGS.turnMinutes;
         throw new Error(`[${task.stage}] ${who}: the turn ran longer than ${m} minute${m === 1 ? "" : "s"} and was stopped`);
       }
       if (!turn.ok) throw new Error(`[${task.stage}] ${who} failed; the stages after it did not run`);
@@ -127,7 +128,8 @@ export class LiveDelegate implements Delegate {
   private async turn(task: Task, cwd: string, prompt: string, sessionId: string | null, fix: boolean, log: (l: string) => void): Promise<Turn> {
     const store = this.opts.store;
     const project = store ? projectFor(store, cwd) : null;
-    const settings = store && project ? store.settings(project.id) : null;
+    // a folder Build does not know still runs under Garry's defaults for who pays and what a turn may take
+    const settings = store && project ? store.settings(project.id) : DEFAULT_SETTINGS;
     const result: Turn = { ok: false, said: "", sessionId };
     let why = "";
     const turn = runTurn(
