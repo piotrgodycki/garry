@@ -65,9 +65,9 @@ therefore has 4 + 3 x 3 = 13 tasks.
 | 1 | Spec | once | garry-analyst, Opus | `spec-draft`, `spec-decompose`, `acceptance-criteria` | `features/FEAT-x.md` with services and acceptance criteria |
 | 2 | Plan | once | garry-analyst, Opus | `impact-analysis`, `dependency-graph`, `work-breakdown` | impact report, delegation order, tasks per repo |
 | 3 | Design | once | garry-analyst, Opus | `contract-update`, `contract-validate`, `version-bump`, `design-tokens-sync`, `api-contract` | updated and validated contracts in the registry |
-| 4 | Implement | per service | garry-dev, Haiku | `scaffold-mfe-shell`, `scaffold-mfe-remote`, `sync-contracts`, `generate-types`, `mf-wiring`, `db-provision`, `db-migrate` | code on `feat/FEAT-x` in each repo |
-| 5 | Review | per service | garry-reviewer, Opus | `review-correctness`, `review-spec-match`, `review-contract-compliance`, `review-security`, `review-screenshots` | a reviewed pull request with screenshots |
-| 6 | Test | per service | garry-dev, Sonnet | `test-unit`, `test-e2e`, `drift-check`, `api-compatibility` | green tests, no contract drift |
+| 4 | Implement | per service | garry-dev, Sonnet | `scaffold-mfe-shell`, `scaffold-mfe-remote`, `sync-contracts`, `generate-types`, `mf-wiring`, `db-provision`, `db-migrate` | code on `feat/FEAT-x` in each repo |
+| 5 | Review | per service | garry-reviewer, Sonnet | `review-correctness`, `review-spec-match`, `review-contract-compliance`, `review-security`, `review-screenshots` | a reviewed pull request with screenshots |
+| 6 | Test | per service | garry-dev, Haiku | `test-unit`, `test-e2e`, `drift-check`, `api-compatibility` | green tests, no contract drift |
 | 7 | Integrate | once | garry-dev, Sonnet | `cross-repo-merge`, `version-tag`, `changelog` | all pull requests merged together, a version tag, a changelog |
 
 The skill lists come from `garry-tool/skills/manifest.json` (the pre-installed skills)

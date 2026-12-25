@@ -17,11 +17,11 @@ request from Garry, and each project decides how:
 | draft PRs | off | open pull requests as drafts |
 | checks | none | one command (for example `pnpm typecheck && pnpm lint && pnpm test`) that Garry runs in the work's folder after every turn of an agent |
 | what the checks are kept from | Garry's and GitHub's tokens | the checks run code an agent has just changed. **Secrets**: no variable that looks like a password, key or token reaches them, Claude's included. **Network**: that, and no network at all (a new network namespace on Linux, `sandbox-exec` on macOS); where this computer cannot do that, the checks are red and say so, they never run open |
-| longest turn | 30 minutes | a turn that takes longer is stopped and the work waits for you; 0 is no limit |
-| agents at once | 3 | how many agents work in this repository at the same time; more work waits for a free agent; 0 is no limit |
-| budget for a day | none | in dollars, counted from what Claude Code reports for each turn (an estimate on a Claude plan); once spent, no new turn starts that day |
-| who pays | whatever Claude Code finds | Claude Code uses an API key from the environment before the plan it is signed in with. "The Claude plan only" keeps `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and the Bedrock, Vertex and Foundry switches away from the agents, so a turn can only use the plan. Each turn's log says who paid |
-| most a turn may cost | no stop | in dollars; Claude Code stops a turn that goes over, by its own estimate (`--max-budget-usd`) |
+| longest turn | 20 minutes | a turn that takes longer is stopped and the work waits for you; 0 is no limit |
+| agents at once | 2 | how many agents work in this repository at the same time; more work waits for a free agent; 0 is no limit |
+| budget for a day | 15 dollars | in dollars, counted from what Claude Code reports for each turn (an estimate on a Claude plan); once spent, no new turn starts that day |
+| who pays | the Claude plan only | Claude Code uses an API key from the environment before the plan it is signed in with. "The Claude plan only" keeps `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and the Bedrock, Vertex and Foundry switches away from the agents, so a turn can only use the plan. "The API, when a key is set" lets the key through. Each turn's log says who paid |
+| most a turn may cost | 2 dollars | in dollars; Claude Code stops a turn that goes over, by its own estimate (`--max-budget-usd`) |
 | how hard the model thinks | left to the model | low, medium or high (`--effort`); less effort uses less of the plan's limit |
 | quality review reminder | every 7 days | Build says when the repository's full quality review is due and offers a button that starts it; `GET /api/projects/<id>/review` asks, `POST` starts. Garry never starts it by itself, so it uses nothing of the plan's limit until you ask. 0 is no reminder |
 | what Garry does by itself | nothing | 1: you commit and open pull requests. 2: Garry commits the work of a pair once the checks are green and the reviewer approved. 3: it also opens a draft pull request, which needs pushes set to allow. It never merges |
@@ -74,10 +74,14 @@ garry repos settings shop --base develop --draft true --protect "main,prod/*"
 
 ## Keeping it cheap
 
-Garry's agents are Claude Code, so a turn is paid the way Claude Code is: from the Claude plan it is signed in with, or from an API account when a key is in the environment. Set **who pays** to the plan only and no key reaches the agents.
+Garry's agents are Claude Code. By default they use only the Claude plan Claude Code is signed in with: no API key reaches them, even when one is in the environment, so nothing is billed to an API account by accident.
+
+A server someone deployed, with an API key of its own and no plan, asks for the API by name: start it with `GARRY_BILLING=any` and `ANTHROPIC_API_KEY` set, and every repository that has not chosen otherwise uses the key. One repository can be switched in its settings (**who pays**). With the API the limits are what you pay, and all of them are changed in the app: the day's budget, the most a turn may cost, the longest turn, agents at once and the effort in a repository's settings on Build, the review rounds of a pair when you start one, and which model does which stage in **Model routing**.
+
+The default routing gives the thinking (spec, plan, design) to Opus, the code, its review and integration to Sonnet, and the tests to Haiku.
 
 A turn that the plan's usage limit stops is not a failed turn: the work is kept as it is and waits for you, with Claude Code's own words on when the limit resets. Send the agent a message to go on.
 
 `garry usage` (or `GET /api/usage?days=7`, and the settings of a repository in the app) shows what was used: turns and the cost Claude Code estimated, by day, repository, model, role and who paid, with how many turns went on fixing red checks. On a plan the dollars are an estimate of how much of the limit went, not a bill.
 
-The agents of a pipeline (`garry feature <id> --live`, or Run with agents) work under the same settings when the service's worktree belongs to a repository Build knows: who pays, the most a turn may cost, the effort, the longest turn, the day's budget, and the checks. Red checks go back to the agent as often as the repository says, and then the run waits for you. A turn the plan's limit stops makes the run wait too; it does not fail it. Their turns are counted in the day's budget and in `garry usage`, as `pipeline: <stage>`. A repository Build does not know runs without limits, but its turns are still counted.
+The agents of a pipeline (`garry feature <id> --live`, or Run with agents) work under the same settings when the service's worktree belongs to a repository Build knows: who pays, the most a turn may cost, the effort, the longest turn, the day's budget, and the checks. Red checks go back to the agent as often as the repository says, and then the run waits for you. A turn the plan's limit stops makes the run wait too; it does not fail it. Their turns are counted in the day's budget and in `garry usage`, as `pipeline: <stage>`. A repository Build does not know, and the registry, run under Garry's defaults for who pays, a turn's cost and its length; their turns are counted too.

@@ -29,9 +29,9 @@ export const DEFAULT_PROFILE: RoutingProfile = {
     spec: { agent: "garry-analyst", model: "claude-opus-5-5" },
     plan: { agent: "garry-analyst", model: "claude-opus-5-5" },
     design: { agent: "garry-analyst", model: "claude-opus-5-5" },
-    implement: { agent: "garry-dev", model: "claude-haiku-5-5" },
-    review: { agent: "garry-reviewer", model: "claude-opus-5-5" },
-    test: { agent: "garry-dev", model: "claude-sonnet-5-5" },
+    implement: { agent: "garry-dev", model: "claude-sonnet-5-5" },
+    review: { agent: "garry-reviewer", model: "claude-sonnet-5-5" },
+    test: { agent: "garry-dev", model: "claude-haiku-5-5" },
     integrate: { agent: "garry-dev", model: "claude-sonnet-5-5" },
   },
 };

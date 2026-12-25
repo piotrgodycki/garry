@@ -21,7 +21,7 @@ export default function NewJob({ projects, task, onStarted }: { projects: Projec
   const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
   const [prompt, setPrompt] = useState(task);
   const [mode, setMode] = useState<Mode>("one");
-  const [rounds, setRounds] = useState(3);
+  const [rounds, setRounds] = useState(2);
   const [steps, setSteps] = useState<string[]>([""]);
   const [settings, setSettings] = useState(false);
   const [busy, setBusy] = useState(false);

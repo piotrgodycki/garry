@@ -114,7 +114,11 @@ expect(
   !leaked.some((k) => ["GH_TOKEN", "GITHUB_TOKEN", "GARRY_TOKEN", "GARRY_PAIR_TOKEN", "NPM_TOKEN"].includes(k)),
   leaked.join(","),
 );
-expect("Claude Code keeps what it signs in with", leaked.includes("ANTHROPIC_API_KEY") && leaked.includes("CLAUDE_CODE_OAUTH_TOKEN"), leaked.join(","));
+expect(
+  "Claude Code keeps the plan it signs in with, and by default no API key",
+  !leaked.includes("ANTHROPIC_API_KEY") && leaked.includes("CLAUDE_CODE_OAUTH_TOKEN"),
+  leaked.join(","),
+);
 const env = agentEnv({ PATH: "/bin", HOME: "/h", AWS_SECRET_ACCESS_KEY: "x", DATABASE_PASSWORD: "x", MY_SECRET: "x", EDITOR: "vi", ANTHROPIC_BASE_URL: "u" });
 expect("secrets and passwords in the environment are held back", !env.AWS_SECRET_ACCESS_KEY && !env.DATABASE_PASSWORD && !env.MY_SECRET);
 expect("the rest of the environment passes", env.PATH === "/bin" && env.HOME === "/h" && env.EDITOR === "vi" && env.ANTHROPIC_BASE_URL === "u");
@@ -131,12 +135,12 @@ expect(
 const registry = join(home, "registry");
 mkdirSync(registry);
 const cfg = { registry, routing: undefined };
-expect("a writer is routed as the implement stage", agentModel(cfg, undefined) === "claude-haiku-5-5", String(agentModel(cfg, undefined)));
-expect("a reviewer is routed as the review stage", agentModel(cfg, "reviewer") === "claude-opus-5-5", String(agentModel(cfg, "reviewer")));
-expect("a step is routed as the implement stage", agentModel(cfg, "step") === "claude-haiku-5-5");
+expect("a writer is routed as the implement stage", agentModel(cfg, undefined) === "claude-sonnet-5-5", String(agentModel(cfg, undefined)));
+expect("a reviewer is routed as the review stage", agentModel(cfg, "reviewer") === "claude-sonnet-5-5", String(agentModel(cfg, "reviewer")));
+expect("a step is routed as the implement stage", agentModel(cfg, "step") === "claude-sonnet-5-5");
 expect(
   "a registry that cannot be read falls back to Garry's own profile",
-  agentModel({ registry: join(home, "nowhere"), routing: undefined }, "reviewer") === "claude-opus-5-5",
+  agentModel({ registry: join(home, "nowhere"), routing: undefined }, "reviewer") === "claude-sonnet-5-5",
 );
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");

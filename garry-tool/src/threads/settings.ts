@@ -48,6 +48,12 @@ export interface ProjectSettings {
 
 export type Autonomy = 1 | 2 | 3;
 
+/**
+ * Who pays unless a repository says otherwise: the Claude plan. A server someone deployed with an API
+ * key of its own asks for the API by name, with GARRY_BILLING=any.
+ */
+export const defaultBilling = (env: NodeJS.ProcessEnv = process.env): ProjectSettings["billing"] => (env.GARRY_BILLING === "any" ? "any" : "plan");
+
 export const DEFAULT_SETTINGS: ProjectSettings = {
   push: "ask",
   baseBranch: "",
@@ -57,12 +63,12 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
   maxFileTokens: 5000,
   gate: "",
   gateRetries: 2,
-  turnMinutes: 30,
-  maxAgents: 3,
-  dailyBudgetUsd: 0,
+  turnMinutes: 20,
+  maxAgents: 2,
+  dailyBudgetUsd: 15,
   autonomy: 1,
-  billing: "any",
-  turnBudgetUsd: 0,
+  billing: defaultBilling(),
+  turnBudgetUsd: 2,
   effort: "",
   gateSandbox: "off",
   reviewEveryDays: 7,

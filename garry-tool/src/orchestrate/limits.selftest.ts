@@ -140,7 +140,11 @@ store.saveSettings(project.id, { dailyBudgetUsd: 0 });
 // --- outside Build ---
 const outside = await delegate().run(task("implement", other.dir, "other"));
 const so = started().at(-1)!;
-expect("a repository Build does not know runs as before", outside.outcome === "done" && so.env.includes("ANTHROPIC_API_KEY") && so.budget === null);
+expect(
+  "a repository Build does not know runs under Garry's defaults: the plan only, and a stop on the turn",
+  outside.outcome === "done" && !so.env.includes("ANTHROPIC_API_KEY") && so.budget === "2",
+  JSON.stringify(so),
+);
 await delegate().run(task("spec", null));
 u = usage(store, { days: 1 });
 expect(
@@ -148,7 +152,7 @@ expect(
   u.byProject.some((p) => p.key === "other") && u.byProject.some((p) => p.key === "registry"),
   JSON.stringify(u.byProject),
 );
-expect("and the API is named as what paid for them", (u.byBilling.find((b) => b.key === "api")?.turns ?? 0) === 2, JSON.stringify(u.byBilling));
+expect("and nothing was billed to the API", !u.byBilling.some((b) => b.key === "api"), JSON.stringify(u.byBilling));
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

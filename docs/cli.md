@@ -95,7 +95,7 @@ and answers the same run.
 pnpm garry feature FEAT-123
 # services (delegation order): search-mfe -> checkout-mfe -> shell
 # [spec] supervisor via garry-analyst:claude-opus-5-5
-# [implement] search-mfe via garry-dev:claude-haiku-5-5
+# [implement] search-mfe via garry-dev:claude-sonnet-5-5
 # ...
 # Plan complete. This was a dry run; no model was called.
 ```

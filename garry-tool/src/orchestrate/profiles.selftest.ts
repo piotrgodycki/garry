@@ -92,11 +92,11 @@ if (readProfile(registry, "older")) removeProfile(registry, "older");
 const fast = saveProfile(registry, { name: "fast", from: "default" });
 expect("a profile starts as a copy", JSON.stringify(fast.stages) === JSON.stringify(DEFAULT_PROFILE.stages) && fast.description === "Started from default");
 expect("a duplicate name is refused", status(() => saveProfile(registry, { name: "fast", from: "default" })) === 409);
-setStageRoute(registry, "fast", "review", { model: SONNET });
+setStageRoute(registry, "fast", "review", { model: HAIKU });
 setStageRoute(registry, "fast", "implement", { agent: "garry-reviewer" });
 const changed = readProfile(registry, "fast")!;
-expect("a stage's model changes, its agent stays", changed.stages.review?.model === SONNET && changed.stages.review?.agent === "garry-reviewer");
-expect("a stage's agent changes, its model stays", changed.stages.implement?.agent === "garry-reviewer" && changed.stages.implement?.model === HAIKU);
+expect("a stage's model changes, its agent stays", changed.stages.review?.model === HAIKU && changed.stages.review?.agent === "garry-reviewer");
+expect("a stage's agent changes, its model stays", changed.stages.implement?.agent === "garry-reviewer" && changed.stages.implement?.model === SONNET);
 expect("an unknown stage is refused", status(() => setStageRoute(registry, "fast", "deploy", { model: SONNET })) === 400);
 
 expect(
@@ -104,7 +104,7 @@ expect(
   routeFor(resolveRouting(undefined, undefined, { registry }), "review").model === DEFAULT_PROFILE.stages.review!.model,
 );
 setActiveProfile(registry, "fast");
-expect("the active profile routes the stages", routeFor(resolveRouting(undefined, undefined, { registry }), "review").model === SONNET);
+expect("the active profile routes the stages", routeFor(resolveRouting(undefined, undefined, { registry }), "review").model === HAIKU);
 expect(
   "a feature can pick another profile",
   routeFor(resolveRouting(undefined, undefined, { registry, profile: "default" }), "review").model === DEFAULT_PROFILE.stages.review!.model,
