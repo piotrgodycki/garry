@@ -56,7 +56,7 @@ export default function FeatureScreen() {
   return (
     <ScrollView contentContainerStyle={s.page}>
       <Stack.Screen options={{ title: plan.feature.id }} />
-      <Title style={{ fontSize: 22 }}>{plan.feature.title}</Title>
+      <Title style={{ fontSize: 26, letterSpacing: -0.6 }}>{plan.feature.title}</Title>
 
       <Card>
         <Label>Delegation order, contract first</Label>
@@ -122,7 +122,7 @@ export default function FeatureScreen() {
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, gap: 12 },
+  page: { padding: 16, paddingBottom: 32, gap: 12, width: "100%", maxWidth: 720, alignSelf: "center" },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   order: { flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" },
   orderItem: { flexDirection: "row", alignItems: "center", gap: 6 },

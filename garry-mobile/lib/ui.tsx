@@ -1,12 +1,50 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { GarryMark } from "./GarryMark";
+import { Icon, type IconName } from "./icons";
 import { monoFamily, tint, usePalette, type State } from "./theme";
 
 export function Card({ children, style, tone }: { children: ReactNode; style?: ViewStyle; tone?: State }) {
   const p = usePalette();
   const border = tone ? tint(p[tone], p.line, 0.45) : p.line;
   return <View style={[s.card, { backgroundColor: p.surface, borderColor: border }, style]}>{children}</View>;
+}
+
+/** Rows in one card with a hairline between them. */
+export function Group({ children }: { children: ReactNode[] }) {
+  const p = usePalette();
+  return (
+    <View style={[s.group, { backgroundColor: p.surface, borderColor: p.line }]}>
+      {children.map((row, i) => (
+        <View key={i} style={i > 0 && { borderTopWidth: 1, borderTopColor: p.line }}>
+          {row}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A section's name, with what belongs to it on the right. */
+export function Section({ title, count, children }: { title: string; count?: number; children?: ReactNode }) {
+  const p = usePalette();
+  return (
+    <View style={s.section}>
+      <Text accessibilityRole="header" style={[s.sectionTitle, { color: p.text }]}>
+        {title}
+      </Text>
+      {count ? <Text style={[s.sectionCount, { color: p.muted }]}>{count}</Text> : null}
+      <View style={{ flex: 1 }} />
+      {children}
+    </View>
+  );
+}
+
+export function Field({ style, ...rest }: TextInputProps) {
+  const p = usePalette();
+  return (
+    <TextInput placeholderTextColor={p.muted} {...rest} style={[s.field, { color: p.text, borderColor: p.lineStrong, backgroundColor: p.surface }, style]} />
+  );
 }
 
 export function Label({ children, live }: { children: ReactNode; live?: boolean }) {
@@ -29,10 +67,11 @@ export function Body({ children, muted, style }: { children: ReactNode; muted?: 
   return <Text style={[s.body, { color: muted ? p.muted : p.text }, style]}>{children}</Text>;
 }
 
+/** Give strong (true or false) to a chip that can be picked: it grows to a size a thumb can hit. */
 export function Chip({ children, strong }: { children: ReactNode; strong?: boolean }) {
   const p = usePalette();
   return (
-    <View style={[s.chip, { borderColor: strong ? p.primary : p.line, backgroundColor: strong ? p.primary : p.surface2 }]}>
+    <View style={[s.chip, strong !== undefined && s.chipPick, { borderColor: strong ? p.primary : p.line, backgroundColor: strong ? p.primary : p.surface2 }]}>
       <Text style={[s.chipText, { color: strong ? p.onPrimary : p.text }]}>{children}</Text>
     </View>
   );
@@ -41,12 +80,20 @@ export function Chip({ children, strong }: { children: ReactNode; strong?: boole
 export function Pill({ state, children }: { state: State; children: ReactNode }) {
   const p = usePalette();
   return (
-    <View accessibilityRole="text" style={[s.pill, { backgroundColor: tint(p[state], p.surface, 0.14), borderColor: tint(p[state], p.surface, 0.4) }]}>
+    <View accessibilityRole="text" style={[s.pill, { backgroundColor: tint(p[state], p.surface, 0.12) }]}>
       <View style={[s.pillDot, { backgroundColor: p[state] }]} />
       <Text style={[s.pillText, { color: p[state] }]}>{children}</Text>
     </View>
   );
 }
+
+type Kind = "primary" | "ghost" | "danger";
+const useKind = (kind: Kind) => {
+  const p = usePalette();
+  if (kind === "primary") return { bg: p.primary, fg: p.onPrimary, border: p.primary };
+  if (kind === "danger") return { bg: tint(p.fail, p.surface, 0.08), fg: p.fail, border: tint(p.fail, p.surface, 0.4) };
+  return { bg: p.surface, fg: p.text, border: p.lineStrong };
+};
 
 export function Button({
   children,
@@ -54,26 +101,61 @@ export function Button({
   kind = "primary",
   disabled,
   label,
+  icon,
+  small,
 }: {
   children: ReactNode;
   onPress: () => void;
-  kind?: "primary" | "ghost" | "danger";
+  kind?: Kind;
   disabled?: boolean;
   label?: string;
+  icon?: IconName;
+  small?: boolean;
 }) {
   const p = usePalette();
-  const bg = kind === "primary" ? p.primary : kind === "danger" ? tint(p.fail, p.surface, 0.1) : p.surface;
-  const fg = kind === "primary" ? p.onPrimary : kind === "danger" ? p.fail : p.text;
-  const border = kind === "primary" ? p.primary : kind === "danger" ? tint(p.fail, p.surface, 0.45) : p.lineStrong;
+  const k = useKind(kind);
+  const c = disabled ? { bg: p.surface3, fg: p.muted, border: p.line } : k;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [s.button, { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 }]}
+      hitSlop={small ? 6 : undefined}
+      style={({ pressed }) => [s.button, small && s.buttonSmall, { backgroundColor: c.bg, borderColor: c.border, opacity: pressed ? 0.75 : 1 }]}
     >
-      <Text style={[s.buttonText, { color: fg }]}>{children}</Text>
+      {icon && <Icon name={icon} size={small ? 15 : 18} color={c.fg} />}
+      <Text style={[s.buttonText, small && { fontSize: 14 }, { color: c.fg }]}>{children}</Text>
+    </Pressable>
+  );
+}
+
+/** A square button that is only an icon, so it always needs a label. */
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  kind = "primary",
+  disabled,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  kind?: Kind;
+  disabled?: boolean;
+}) {
+  const p = usePalette();
+  const k = useKind(kind);
+  const c = disabled ? { bg: p.surface3, fg: p.muted, border: p.line } : k;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [s.iconButton, { backgroundColor: c.bg, borderColor: c.border, opacity: pressed ? 0.75 : 1 }]}
+    >
+      <Icon name={icon} size={20} color={c.fg} />
     </Pressable>
   );
 }
@@ -90,10 +172,9 @@ export function Stages({ current }: { current: number }) {
 }
 
 export function Loading() {
-  const p = usePalette();
   return (
-    <View style={s.center}>
-      <ActivityIndicator color={p.muted} />
+    <View style={s.center} accessibilityLabel="Loading" accessibilityRole="progressbar">
+      <GarryMark size={44} busy />
     </View>
   );
 }
@@ -101,7 +182,7 @@ export function Loading() {
 export function Notice({ children, action }: { children: ReactNode; action?: ReactNode }) {
   const p = usePalette();
   return (
-    <View style={[s.notice, { borderColor: p.lineStrong }]}>
+    <View style={[s.notice, { borderColor: p.line, backgroundColor: p.surface }]}>
       <Body>{children}</Body>
       {action}
     </View>
@@ -165,30 +246,47 @@ export function CrewFace({ role = "dev", state, size = 34 }: { role?: CrewRole; 
 }
 
 const s = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 10 },
+  card: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 12 },
+  group: { borderWidth: 1, borderRadius: 16, overflow: "hidden" },
+  section: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 34, marginTop: 14 },
+  sectionTitle: { fontSize: 20, fontWeight: "700", letterSpacing: -0.4 },
+  sectionCount: { fontSize: 17, fontWeight: "500", fontVariant: ["tabular-nums"] },
+  field: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, minHeight: 46 },
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   label: { fontSize: 13, fontWeight: "600" },
   title: { fontSize: 17, fontWeight: "600", letterSpacing: -0.2 },
   body: { fontSize: 15, lineHeight: 21 },
-  chip: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
+  chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  chipPick: { borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
   chipText: { fontSize: 12, fontFamily: monoFamily },
   pill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    borderWidth: 1,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     alignSelf: "flex-start",
   },
   pillDot: { width: 7, height: 7, borderRadius: 4 },
   pillText: { fontSize: 12.5, fontWeight: "600" },
-  button: { borderWidth: 1, borderRadius: 8, paddingVertical: 12, paddingHorizontal: 16, alignItems: "center" },
+  button: {
+    borderWidth: 1,
+    borderRadius: 12,
+    minHeight: 46,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  buttonSmall: { minHeight: 34, paddingVertical: 5, paddingHorizontal: 12, borderRadius: 10, gap: 6 },
+  iconButton: { borderWidth: 1, borderRadius: 12, width: 46, height: 46, alignItems: "center", justifyContent: "center" },
   buttonText: { fontSize: 15, fontWeight: "600" },
   stages: { flexDirection: "row", gap: 3 },
   stage: { flex: 1, height: 5, borderRadius: 3 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  notice: { borderWidth: 1, borderStyle: "dashed", borderRadius: 12, padding: 16, gap: 12 },
+  notice: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 12 },
 });

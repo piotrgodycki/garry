@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { Alert, Linking, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { PushPreview, Thread, ThreadDiff, ThreadEvent } from "garry-client";
 import { useConnection } from "../../lib/connection";
 import { mono, usePalette } from "../../lib/theme";
-import { Body, Button, Card, Label, Loading } from "../../lib/ui";
+import { Body, Button, Card, Field, IconButton, Label, Loading } from "../../lib/ui";
 import { confirmWithBiometrics } from "../../lib/biometrics";
 
 export default function ThreadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { client } = useConnection();
   const p = usePalette();
+  const inset = useSafeAreaInsets();
   const [thread, setThread] = useState<Thread | null>(null);
   const [events, setEvents] = useState<ThreadEvent[]>([]);
   const [diff, setDiff] = useState<ThreadDiff | null>(null);
@@ -90,8 +92,8 @@ export default function ThreadScreen() {
           if (e.type === "user" && e.auto) return <Label key={i}>Sent back to the agent to fix</Label>;
           if (e.type === "user")
             return (
-              <View key={i} style={[s.user, { borderLeftColor: p.plan, backgroundColor: p.surface3 }]}>
-                <Body style={{ fontWeight: "700" }}>{e.text}</Body>
+              <View key={i} style={[s.user, { backgroundColor: p.primary }]}>
+                <Body style={{ color: p.onPrimary }}>{e.text}</Body>
               </View>
             );
           if (e.type === "text") return <Body key={i}>{e.text}</Body>;
@@ -172,24 +174,24 @@ export default function ThreadScreen() {
         {error ? <Body style={{ color: p.fail }}>{error}</Body> : null}
       </ScrollView>
 
-      <View style={[s.composer, { borderTopColor: p.line, backgroundColor: p.bg }]}>
-        <TextInput
+      <View style={[s.composer, { borderTopColor: p.line, backgroundColor: p.surface, paddingBottom: Math.max(inset.bottom, 12) }]}>
+        <Field
           value={message}
           onChangeText={setMessage}
           editable={!running}
           placeholder={running ? "The agent is working…" : "Ask for a change…"}
-          placeholderTextColor={p.muted}
           multiline
-          style={[s.input, { color: p.text, borderColor: p.lineStrong, backgroundColor: p.surface }]}
+          style={s.input}
         />
         {running ? (
-          <Button kind="danger" onPress={() => void act(() => client.stopThread(id))}>
-            Stop
-          </Button>
+          <IconButton kind="danger" icon="stop" label="Stop" onPress={() => void act(() => client.stopThread(id))} />
         ) : (
-          <Button disabled={!message.trim()} onPress={() => void act(async () => (await client.sendMessage(id, message), setMessage("")))}>
-            Send
-          </Button>
+          <IconButton
+            icon="send"
+            label="Send"
+            disabled={!message.trim()}
+            onPress={() => void act(async () => (await client.sendMessage(id, message), setMessage("")))}
+          />
         )}
       </View>
     </View>
@@ -197,9 +199,9 @@ export default function ThreadScreen() {
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, gap: 10 },
-  user: { borderLeftWidth: 3, padding: 10 },
+  page: { padding: 16, gap: 10, width: "100%", maxWidth: 720, alignSelf: "center" },
+  user: { alignSelf: "flex-end", maxWidth: "86%", borderRadius: 16, borderBottomRightRadius: 5, paddingHorizontal: 14, paddingVertical: 10 },
   tool: { fontSize: 12.5 },
-  composer: { borderTopWidth: 1, padding: 12, gap: 8 },
-  input: { borderWidth: 1, borderRadius: 8, padding: 10, fontSize: 15, maxHeight: 120 },
+  composer: { borderTopWidth: 1, padding: 12, gap: 8, flexDirection: "row", alignItems: "flex-end" },
+  input: { flex: 1, minWidth: 0, maxHeight: 120 },
 });

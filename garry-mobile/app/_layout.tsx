@@ -38,10 +38,11 @@ export default function Layout() {
               headerTintColor: p.text,
               headerTitleStyle: { fontWeight: "600" },
               headerShadowVisible: false,
+              headerBackButtonDisplayMode: "minimal",
               contentStyle: { backgroundColor: p.bg },
             }}
           >
-            <Stack.Screen name="index" options={{ title: "Garry" }} />
+            <Stack.Screen name="index" options={{ title: "Garry", headerShown: false }} />
             <Stack.Screen name="connect" options={{ title: "Connect", presentation: "modal" }} />
             <Stack.Screen name="feature/[id]" options={{ title: "Feature" }} />
             <Stack.Screen name="settings" options={{ title: "Settings" }} />
