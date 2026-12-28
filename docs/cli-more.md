@@ -173,6 +173,7 @@ garry github status           # who is connected, and through what
 garry github login            # sign in with a code (GARRY_GITHUB_CLIENT_ID set), else paste a token
 garry github login --token    # paste a personal access token
 garry github repos shop       # your repositories, filtered
+garry repos new booking --kind fullstack --with database --about "A booking page"   # from scratch in ~/Garry/booking, not on GitHub
 garry repos import octo/shop      # clone into ~/.garry/repos/octo/shop and add it to the active project
 garry github logout           # forget the token Garry saved
 ```

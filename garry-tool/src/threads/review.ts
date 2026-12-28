@@ -41,7 +41,8 @@ const reviews = (store: ThreadStore, projectId: string): Thread[] =>
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
 export function reviewDue(store: ThreadStore, projectId: string, now = new Date()): ReviewDue {
-  const everyDays = store.settings(projectId).reviewEveryDays;
+  // a project that is not published yet is still being made: the reminder starts with its first version
+  const everyDays = store.project(projectId)?.local ? 0 : store.settings(projectId).reviewEveryDays;
   const last = reviews(store, projectId)[0];
   const age = last ? (now.getTime() - new Date(last.createdAt).getTime()) / 86_400_000 : Infinity;
   return { due: everyDays > 0 && age >= everyDays, everyDays, ...(last ? { last: last.createdAt, lastThreadId: last.id } : {}) };

@@ -7,6 +7,7 @@ import { Teams } from "../garry/teams.js";
 import { activeGarryProject } from "../project/store.js";
 import { TerminalManager } from "../terminal/terminal.js";
 import { ThreadManager } from "../threads/manager.js";
+import { localRoutes } from "../local/routes.js";
 import { threadRoutes } from "../threads/routes.js";
 import { agentRoutes } from "./agents-routes.js";
 import { DeviceStore } from "./auth.js";
@@ -46,6 +47,7 @@ const ROUTES: RouteGroup[] = [
   deviceRoutes,
   terminalRoutes,
   agentRoutes,
+  localRoutes,
   threadRoutes,
   queueRoutes,
   teamRoutes,

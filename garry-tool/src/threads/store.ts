@@ -21,6 +21,10 @@ export interface Project {
   garryProject?: string;
   /** taken off Garry's list: its folder, its work and its settings are kept, and adding the folder again brings them back */
   removed?: boolean;
+  /** made here from scratch and not published: nothing of it is on GitHub, and work is accepted onto its own branch */
+  local?: boolean;
+  /** the checks' latest result on a version of a local project */
+  check?: { sha: string; command: string; ok: boolean; output: string; seconds: number };
 }
 
 export type ThreadStatus = "running" | "idle" | "error";
@@ -39,6 +43,8 @@ export interface Thread {
   updatedAt: string;
   /** set once the work is committed or opened as a pull request */
   commit?: string;
+  /** a local project: the version its commits were accepted in */
+  accepted?: string;
   /** another agent in the working copy of this thread (a reviewer, a chain's next step) */
   sharesWith?: string;
   role?: "reviewer" | "step";
@@ -67,9 +73,9 @@ export type ThreadEvent =
     }
   | { type: "status"; status: ThreadStatus; at: string }
   | { type: "approval"; request: string; approved: boolean; note?: string; at: string }
-  | { type: "auto"; step: "commit" | "pr"; done: boolean; reason: string; at: string }
+  | { type: "auto"; step: "commit" | "pr" | "accept"; done: boolean; reason: string; at: string }
   | { type: "gate"; ok: boolean; output: string; seconds: number; at: string }
-  | { type: "git"; action: "commit" | "pr" | "repo"; detail: string; at: string }
+  | { type: "git"; action: "commit" | "pr" | "repo" | "accept"; detail: string; at: string }
   | { type: "error"; message: string; at: string };
 
 const id = () => randomBytes(6).toString("base64url").replace(/[-_]/g, "x").toLowerCase();
@@ -148,6 +154,15 @@ export class ThreadStore {
     };
     this.write(join(this.root, "projects.json"), { projects: [...list, p] });
     return p;
+  }
+
+  updateProject(id: string, patch: Pick<Project, "local" | "check">): Project {
+    const list = this.all();
+    const at = list.findIndex((x) => x.id === id && !x.removed);
+    if (at < 0) throw new Error("unknown project");
+    list[at] = { ...list[at], ...patch };
+    this.write(join(this.root, "projects.json"), { projects: list });
+    return list[at];
   }
 
   /** The project's settings, defaults filled in. */

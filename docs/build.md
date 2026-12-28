@@ -40,7 +40,34 @@ done). Adding a repository and the feature pipeline are buttons in the header.
   terminal open on this computer only, never on a paired phone; a company can
   turn the terminal off with `GARRY_TERMINAL=off`.
 
-Who works on a job:
+## A project that is only on this computer
+
+A project can start here, from scratch, with nothing on GitHub. **New project** on Build
+asks what you are making (a website, a web app, an API, a mobile app, microfrontends, a
+tool or something else), shows the structure that follows from it, and then asks for the
+stack, a name and a sentence about it. Garry makes a folder (`~/Garry/<name>`) with its
+own Git history and an `AGENTS.md` holding those answers, and writes the first job for
+you to read before it starts. `garry repos new <name>` does the same from the terminal.
+Until you publish it:
+
+- finished work is **accepted into the project** instead of opened as a pull request.
+  Its commits go onto the project's own branch, in its folder, and the next job
+  builds on them. At autonomy 2 and 3 Garry accepts the work of a pair itself, once
+  the checks are green and the reviewer approved;
+- when two jobs change the same lines, accepting is refused and names the files.
+  **Let the agent settle it** gives the conflict to the work's own agent; you review
+  the result, commit it and accept it. Files with conflict markers left cannot be
+  committed. Your own unsaved edits in the folder are never overwritten;
+- nothing can be pushed: no pull request and no repository on GitHub.
+
+When a version is good enough, **Publish to GitHub** on Build shows that version: its
+commits, the checks' result on exactly that version, and the work that is not in it. On your yes,
+Garry pushes it to a repository it makes (private unless you say otherwise) or to an
+empty one you made. A repository with commits of its own is refused, never
+overwritten. From then on the project works like any other: every change is a pull
+request. Publishing is done on this computer only.
+
+## Who works on a job
 
 - **One agent**: it makes the change on its own branch.
 - **Agent and reviewer** (a pair): one agent writes; each time it finishes, a

@@ -301,3 +301,24 @@
   gap: 8px;
   font-size: 14px;
 }
+/* a sentence beside a control: whole, unlike .meta */
+.wide {
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}
+.problem {
+  color: var(--danger);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.commits {
+  max-height: 180px;
+  overflow: auto;
+}
+.checkOut {
+  margin: 8px 0;
+  max-height: 180px;
+  overflow: auto;
+  font-size: 13px;
+  white-space: pre-wrap;
+}

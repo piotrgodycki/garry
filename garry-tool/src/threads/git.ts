@@ -1,8 +1,67 @@
 import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 /** Git in a thread's worktree. Arguments are passed as an array, never through a shell. */
 export function git(cwd: string, args: string[], input?: string): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", input, stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
+  try {
+    return execFileSync("git", args, { cwd, encoding: "utf8", input, stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
+  } catch (e) {
+    // the message repeats the command, and a push carries the token in it
+    if (e instanceof Error) e.message = e.message.replace(/AUTHORIZATION: basic \S+/gi, "AUTHORIZATION: ***");
+    throw e;
+  }
+}
+
+/** What git itself said when a command failed, without the command. */
+export function gitSaid(e: unknown): string {
+  const said = String((e as { stderr?: unknown }).stderr ?? "").trim() || String((e as { stdout?: unknown }).stdout ?? "").trim();
+  return said.slice(0, 600) || String((e as Error).message ?? e);
+}
+
+/** The branch checked out in a folder; empty when it is on none. */
+export function currentBranch(path: string): string {
+  try {
+    return git(path, ["symbolic-ref", "--short", "HEAD"]).trim();
+  } catch {
+    return "";
+  }
+}
+
+export function isAncestor(cwd: string, older: string, newer: string): boolean {
+  try {
+    git(cwd, ["merge-base", "--is-ancestor", older, newer]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A merge with conflicts is waiting for its commit. */
+export function merging(cwd: string): boolean {
+  try {
+    git(cwd, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Files of a waiting merge that still have conflict markers in them. */
+export function markersLeft(cwd: string): string[] {
+  return git(cwd, ["-c", "core.quotepath=off", "diff", "--name-only", "--diff-filter=d", "HEAD"])
+    .split("\n")
+    .filter((f) => f && existsSync(join(cwd, f)) && /^(<{7}|>{7}) /m.test(readFileSync(join(cwd, f), "utf8")));
+}
+
+/** git -c options that name an author when the person has not set one. */
+export function asAuthor(cwd: string): string[] {
+  try {
+    if (git(cwd, ["config", "user.name"]).trim()) return [];
+  } catch {
+    // not set
+  }
+  return ["-c", "user.name=Garry", "-c", "user.email=garry@localhost"];
 }
 
 /** A new branch and worktree for a thread, from the project's current HEAD. */
@@ -72,18 +131,11 @@ export function commitAll(worktree: string, message: string, check?: () => void)
   try {
     check?.();
   } catch (e) {
-    git(worktree, ["reset", "-q"]);
+    // by path: a plain reset would forget a merge that waits for this commit
+    git(worktree, ["reset", "-q", "--", "."]);
     throw e;
   }
-  const identity = (key: string) => {
-    try {
-      return git(worktree, ["config", key]).trim();
-    } catch {
-      return "";
-    }
-  };
-  const author = identity("user.name") ? [] : ["-c", "user.name=Garry", "-c", "user.email=garry@localhost"];
-  git(worktree, [...author, "commit", "-m", message]);
+  git(worktree, [...asAuthor(worktree), "commit", "-m", message]);
   return git(worktree, ["rev-parse", "HEAD"]).trim();
 }
 

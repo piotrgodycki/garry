@@ -7,6 +7,7 @@ import { PageHeader, Skeleton } from "../ui";
 import styles from "./build.module.css";
 import Link from "../lib/router";
 import NextAgent from "./NextAgent";
+import Accept from "./Accept";
 
 function EventRow({ e }: { e: ThreadEvent }) {
   switch (e.type) {
@@ -56,7 +57,13 @@ function EventRow({ e }: { e: ThreadEvent }) {
     case "git":
       return (
         <div className={`${styles.ev} ${styles.evEnd}`}>
-          {e.action === "commit" ? `Committed ${e.detail.slice(0, 7)}` : e.action === "repo" ? `Created ${e.detail}` : `Pull request ${e.detail}`}
+          {e.action === "commit"
+            ? `Committed ${e.detail.slice(0, 7)}`
+            : e.action === "repo"
+              ? `Created ${e.detail}`
+              : e.action === "accept"
+                ? `Accepted into ${e.detail}`
+                : `Pull request ${e.detail}`}
         </div>
       );
     case "error":
@@ -97,15 +104,18 @@ export default function ThreadView() {
   const [commitMsg, setCommitMsg] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // the project is only on this computer: work is accepted into it, there is no pull request yet
+  const [local, setLocal] = useState(false);
   const [push, setPush] = useState<PushPreview | null>(null);
   // a repository not on GitHub yet: the name to create it under, and whether it is private
   const [newRepo, setNewRepo] = useState({ name: "", private: true });
   const bottom = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
-    const [{ thread, events: log }, d] = await Promise.all([client.thread(id), client.threadDiff(id).catch(() => null)]);
+    const [{ thread, events: log, local }, d] = await Promise.all([client.thread(id), client.threadDiff(id).catch(() => null)]);
     setThread(thread);
     setDiff(d);
+    setLocal(local === true);
     // the log as the server has it: catches up whatever the live stream has not brought yet
     setEvents((list) => (log.length > list.length ? log : list));
   }, [id]);
@@ -269,23 +279,27 @@ export default function ThreadView() {
                   >
                     {red ? "Commit anyway (checks are red)" : "Commit"}
                   </button>
-                  <button
-                    className="btn btnGhost"
-                    disabled={running || busy || !thread.commit || Boolean(diff?.uncommitted) || Boolean(push)}
-                    onClick={() =>
-                      void act(async () => {
-                        const p = await client.pushPreview(id);
-                        // Anything but an unrefused allow for an existing repository needs your yes first.
-                        if (p.mode !== "allow" || p.refused || p.create) {
-                          setNewRepo({ name: p.create?.name ?? "", private: true });
-                          return setPush(p);
-                        }
-                        if (await confirmAction("open a pull request")) await client.openPullRequest(id);
-                      })
-                    }
-                  >
-                    Open pull request
-                  </button>
+                  {local ? (
+                    <Accept thread={thread} disabled={running || busy || Boolean(diff?.uncommitted)} red={red} onChange={refresh} />
+                  ) : (
+                    <button
+                      className="btn btnGhost"
+                      disabled={running || busy || !thread.commit || Boolean(diff?.uncommitted) || Boolean(push)}
+                      onClick={() =>
+                        void act(async () => {
+                          const p = await client.pushPreview(id);
+                          // Anything but an unrefused allow for an existing repository needs your yes first.
+                          if (p.mode !== "allow" || p.refused || p.create) {
+                            setNewRepo({ name: p.create?.name ?? "", private: true });
+                            return setPush(p);
+                          }
+                          if (await confirmAction("open a pull request")) await client.openPullRequest(id);
+                        })
+                      }
+                    >
+                      Open pull request
+                    </button>
+                  )}
                 </div>
                 {push && (
                   <div className={styles.pushBox} role="dialog" aria-label="Confirm the push">

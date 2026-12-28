@@ -26,6 +26,7 @@ import type {
   ThreadDiff,
   ThreadEvent,
 } from "./types";
+import type { NewProject, ProjectKinds, PublishPreview, PublishRequest } from "./local-types";
 import { GarryError } from "./connect";
 import { RegistryClient } from "./registry-client";
 export class GarryClient extends RegistryClient {
@@ -100,7 +101,7 @@ export class GarryClient extends RegistryClient {
   live = (hours = 24) => this.request<LiveView>(`/api/live?hours=${hours}`);
   threads = (projectId?: string) =>
     this.request<{ threads: Thread[] }>(`/api/threads${projectId ? `?project=${encodeURIComponent(projectId)}` : ""}`).then((r) => r.threads);
-  thread = (id: string) => this.request<{ thread: Thread; events: ThreadEvent[] }>(`/api/threads/${id}`);
+  thread = (id: string) => this.request<{ thread: Thread; local?: boolean; events: ThreadEvent[] }>(`/api/threads/${id}`);
   /** Makes a new branch and worktree in the project, then starts the agent's first turn. */
   createThread = (projectId: string, prompt: string, title?: string) => this.post<Thread>("/api/threads", { projectId, prompt, title });
   sendMessage = (id: string, text: string) => this.post<{ ok: true }>(`/api/threads/${id}/messages`, { text });
@@ -112,9 +113,22 @@ export class GarryClient extends RegistryClient {
   /** Red checks refuse the commit with 412; ignoreChecks makes it anyway, on a person's word. */
   commitThread = (id: string, message: string, ignoreChecks = false) =>
     this.post<Thread>(`/api/threads/${id}/commit`, { message, ...(ignoreChecks ? { ignoreChecks } : {}) });
+  /** What a new project can be. */
+  projectKinds = () => this.request<ProjectKinds>("/api/project-kinds");
+  /** A folder with its own history, on the computer running Garry and nowhere else. job is what to give the first agent. */
+  createProject = (project: NewProject) => this.post<{ project: Project; job: string }>("/api/projects/new", project);
+  /** A local project: the work's commits go onto its own branch. 409 on a conflict, 412 over red checks. */
+  acceptThread = (id: string, ignoreChecks = false) => this.post<Thread>(`/api/threads/${id}/accept`, ignoreChecks ? { ignoreChecks } : {});
+  /** Leaves the conflict in the work's own copy and asks its agent to settle it. */
+  resolveConflicts = (id: string) => this.post<Thread>(`/api/threads/${id}/resolve`, {});
+  publishPreview = (projectId: string) => this.request<PublishPreview>(`/api/projects/${projectId}/publish`);
+  /** Runs the project's checks on the version that would be published. This computer only, like publishing. */
+  checkVersion = (projectId: string) => this.post<{ checking: true }>(`/api/projects/${projectId}/publish/check`, {});
+  publishProject = (projectId: string, req: PublishRequest) =>
+    this.post<{ url: string; repo: string; branch: string; sha: string }>(`/api/projects/${projectId}/publish`, req);
   /** create is what Garry would make when there is no remote yet. */
   githubRepo = (projectId: string) =>
-    this.request<{ remote: string | null; create: { owner: string; name: string } | null }>(`/api/projects/${projectId}/github-repo`);
+    this.request<{ remote: string | null; local?: boolean; create: { owner: string; name: string } | null }>(`/api/projects/${projectId}/github-repo`);
   /** Adds it as origin and pushes the current branch. This computer only. */
   createGithubRepo = (projectId: string, opts: { owner?: string; name?: string; private?: boolean } = {}) =>
     this.post<{ owner: string; name: string; url: string; pushed: string | null }>(`/api/projects/${projectId}/github-repo`, opts);

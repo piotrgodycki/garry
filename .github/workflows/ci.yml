@@ -48,6 +48,7 @@ jobs:
           pnpm -C garry-tool test:teams-ui
           pnpm -C garry-tool test:layers-ui
           pnpm -C garry-tool test:create-repo-ui
+          pnpm -C garry-tool test:local-ui
           pnpm -C garry-tool test:commands-ui
           pnpm -C garry-tool test:crew
           pnpm -C garry-mobile export:web
@@ -109,6 +110,7 @@ jobs:
           pnpm -C garry-tool test:pins
           pnpm -C garry-tool test:usage
           pnpm -C garry-tool test:repos
+          pnpm -C garry-tool test:local
           pnpm -C garry-tool test:review
           pnpm -C garry-tool test:sandbox
           pnpm -C garry-tool test:agent-keys

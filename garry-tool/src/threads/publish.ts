@@ -5,7 +5,7 @@ import { githubToken } from "../github/env.js";
 import { QA_LABEL, assessQa, parseDiff, qaMarkdown } from "../review/qa.js";
 import { PushError } from "./errors.js";
 import type { ThreadEvents } from "./events.js";
-import { git, remoteSlug } from "./git.js";
+import { currentBranch, git, remoteSlug } from "./git.js";
 import { pushRefusal } from "./settings.js";
 import { now, type Thread, type ThreadStore } from "./store.js";
 
@@ -50,13 +50,7 @@ export interface PublisherDeps {
 
 const defaults: PublisherDeps = { token: githubToken, host: (token) => new GitHub(token) };
 
-const currentBranch = (path: string) => {
-  try {
-    return git(path, ["symbolic-ref", "--short", "HEAD"]).trim();
-  } catch {
-    return "";
-  }
-};
+const UNPUBLISHED = "this project is only on this computer: accept the work, and publish the first version when you are happy with it";
 
 const commitsSince = (worktree: string, base: string) =>
   git(worktree, ["log", "--format=%h%x09%s", `${base}..HEAD`])
@@ -99,7 +93,7 @@ export class Publisher {
       commits: commitsSince(t.worktree, t.baseSha),
       mode: settings.push,
       draft: settings.draftPr,
-      refused: pushRefusal(settings, t.branch, base) ?? (slug || create ? null : this.whyNoHome(token)),
+      refused: (project.local ? UNPUBLISHED : null) ?? pushRefusal(settings, t.branch, base) ?? (slug || create ? null : this.whyNoHome(token)),
       create,
     };
   }
@@ -107,6 +101,7 @@ export class Publisher {
   async openPr(t: Thread, req: OpenPrRequest): Promise<Thread> {
     const project = this.store.project(t.projectId)!;
     const settings = this.store.settings(t.projectId);
+    if (project.local) throw new PushError(UNPUBLISHED, 403);
     if (settings.push === "never") throw new PushError(pushRefusal(settings, t.branch, "")!, 403);
     let slug = remoteSlug(project.path);
     if (!slug && !req.create) throw new Error("the project has no GitHub origin remote");

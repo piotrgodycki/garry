@@ -4,9 +4,11 @@ import { githubToken } from "../github/env.js";
 import { cloneRepo } from "../github/connect.js";
 import { activeGarryProject } from "../project/store.js";
 import { agentKeysReport, KEYS_FILE, setUpAgentKeys } from "../threads/agent-keys.js";
+import { createLocalProject } from "../local/create.js";
+import { EXTRAS, PROJECT_KINDS } from "../local/kinds.js";
 import { canHide } from "../threads/gate.js";
 
-const HELP = `garry repos [list | add <path> [--name <name>] | remove <id or name> | import <owner/name> | settings <project> [options] |
+const HELP = `garry repos [list | new <name> [options] | add <path> [--name <name>] | remove <id or name> | import <owner/name> | settings <project> [options] |
               keys <id or name> [--init]]
 
 The git repositories agents can work on in the active Garry project (garry
@@ -14,6 +16,14 @@ project). garry serve adds the repository it
 starts in; add others here, then start threads in them from the dashboard,
 the desktop app or your phone. Each thread works in its own branch and
 worktree, so the checkout you work in is never touched.
+
+new starts a project from scratch on this computer; nothing goes to GitHub until
+you publish it from the dashboard (Build):
+  --kind <kind>      ${PROJECT_KINDS.map((k) => k.id).join(", ")}
+  --stack <stack>    default: the first one for the kind (a wrong one lists them)
+  --with <a,b>       ${Object.keys(EXTRAS).join(", ")}, where the kind has them
+  --about <text>     what it is, in your own words
+  --path <folder>    default: ~/Garry/<name>
 
 import clones a GitHub repository into ~/.garry/repos and adds it (connect
 first: garry github login, or GARRY_GITHUB_TOKEN, or a signed in gh).
@@ -51,6 +61,22 @@ export function runProjects(argv: string[]): void {
     const list = store.projectsOf(activeGarryProject().id);
     if (!list.length) console.log(pc.dim("No projects yet. garry projects add <path>, or run garry serve inside a repository."));
     for (const p of list) console.log(`${p.id}  ${pc.bold(p.name.padEnd(24))} ${p.path}`);
+    return;
+  }
+  if (sub === "new") {
+    if (!path || path.startsWith("--")) throw new Error("garry repos new <name> [--kind <kind>] (garry repos --help)");
+    const opt = (name: string) => {
+      const i = argv.indexOf(`--${name}`);
+      return i >= 0 ? argv[i + 1] : undefined;
+    };
+    const { project, job } = createLocalProject(
+      store,
+      { name: path, kind: opt("kind"), stack: opt("stack"), extras: opt("with")?.split(","), about: opt("about"), path: opt("path") },
+      activeGarryProject().id,
+    );
+    console.log(pc.green(`${project.name} (${project.id}): ${project.path}`));
+    console.log(pc.dim("Only on this computer. Publish it from Build when you are happy with it."));
+    console.log(`\nA first job to give an agent:\n${job}`);
     return;
   }
   if (sub === "settings") {
