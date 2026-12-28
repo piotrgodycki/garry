@@ -20,8 +20,8 @@ const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString();
 };
-const kindOf = (t: Thread): Kind =>
-  t.running || t.status === "running" ? "working" : t.attention === "needs-you" ? "needs" : t.pr || t.commit ? "done" : "ready";
+const kindOf = (t: Thread, local = false): Kind =>
+  t.running || t.status === "running" ? "working" : t.attention === "needs-you" ? "needs" : t.pr || t.accepted || (t.commit && !local) ? "done" : "ready";
 const wordOf = (t: Thread, k: Kind) =>
   k === "needs"
     ? t.status === "error"
@@ -30,10 +30,14 @@ const wordOf = (t: Thread, k: Kind) =>
     : k === "working"
       ? "Working"
       : k === "ready"
-        ? "Ready to review"
-        : t.pr
-          ? "Pull request open"
-          : "Committed";
+        ? t.commit
+          ? "Committed, accept it next"
+          : "Ready to review"
+        : t.accepted
+          ? "Accepted"
+          : t.pr
+            ? "Pull request open"
+            : "Committed";
 const pairKind: Record<Pair["status"], Kind> = { writing: "working", reviewing: "working", "needs-you": "needs", approved: "ready" };
 const chainKind: Record<Chain["status"], Kind> = { running: "working", "needs-you": "needs", done: "ready", stopped: "done" };
 const PAIR_WORD: Record<Pair["status"], string> = {
@@ -63,6 +67,7 @@ export default function Jobs({
   const [adding, setAdding] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const names = new Map(projects.map((p) => [p.id, p.name]));
+  const local = new Set(projects.filter((p) => p.local).map((p) => p.id));
   const act = (p: Promise<unknown>) =>
     void p.then(
       () => (setError(null), onChange()),
@@ -78,7 +83,7 @@ export default function Jobs({
     ...threads
       .filter((t) => !grouped.has(t.id))
       .map((t) => {
-        const kind = kindOf(t);
+        const kind = kindOf(t, local.has(t.projectId));
         return {
           key: t.id,
           kind,

@@ -25,6 +25,7 @@ request from Garry, and each project decides how:
 | how hard the model thinks | left to the model | low, medium or high (`--effort`); less effort uses less of the plan's limit |
 | quality review reminder | every 7 days | Build says when the repository's full quality review is due and offers a button that starts it; `GET /api/projects/<id>/review` asks, `POST` starts. Garry never starts it by itself, so it uses nothing of the plan's limit until you ask. 0 is no reminder |
 | what Garry does by itself | nothing | 1: you commit and open pull requests. 2: Garry commits the work of a pair once the checks are green and the reviewer approved. 3: it also opens a draft pull request, which needs pushes set to allow. It never merges |
+| what Garry does by itself, before a project is published | nothing | 2 and 3 accept the approved work into the local project instead ([Build](./build.md)); publishing always waits for your yes |
 | times red checks go back | 2 | how often a red result is sent back to the agent to fix (0 to 5) before the work waits for you |
 
 Agents cannot run tests or a linter themselves, so the checks are how their work

@@ -17,14 +17,17 @@ export default function ThreadScreen() {
   const [events, setEvents] = useState<ThreadEvent[]>([]);
   const [diff, setDiff] = useState<ThreadDiff | null>(null);
   const [message, setMessage] = useState("");
+  // the project is only on the computer: work is accepted into it, there is no pull request yet
+  const [local, setLocal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const refresh = useCallback(async () => {
     if (!client || !id) return;
-    const [{ thread }, d] = await Promise.all([client.thread(id), client.threadDiff(id).catch(() => null)]);
+    const [{ thread, local }, d] = await Promise.all([client.thread(id), client.threadDiff(id).catch(() => null)]);
     setThread(thread);
     setDiff(d);
+    setLocal(local === true);
   }, [client, id]);
 
   useEffect(() => {
@@ -130,7 +133,13 @@ export default function ThreadScreen() {
           if (e.type === "git")
             return (
               <Label key={i}>
-                {e.action === "commit" ? `Committed ${e.detail.slice(0, 7)}` : e.action === "repo" ? "Repository created on GitHub" : "Pull request opened"}
+                {e.action === "commit"
+                  ? `Committed ${e.detail.slice(0, 7)}`
+                  : e.action === "repo"
+                    ? "Repository created on GitHub"
+                    : e.action === "accept"
+                      ? `Accepted into ${e.detail}`
+                      : "Pull request opened"}
               </Label>
             );
           if (e.type === "error")
@@ -165,9 +174,19 @@ export default function ThreadScreen() {
               >
                 {red ? "Commit anyway (checks are red)" : "Commit"}
               </Button>
-              <Button kind="ghost" disabled={running || !thread.commit || Boolean(diff?.uncommitted)} onPress={() => void openPr()}>
-                Open pull request
-              </Button>
+              {local ? (
+                <Button
+                  kind="ghost"
+                  disabled={running || !thread.commit || Boolean(thread.accepted) || Boolean(diff?.uncommitted)}
+                  onPress={() => void act(() => client.acceptThread(id, red), red ? "Accept although the checks are red" : "Accept this work into the project")}
+                >
+                  {thread.accepted ? "Accepted into the project" : red ? "Accept anyway (checks are red)" : "Accept into the project"}
+                </Button>
+              ) : (
+                <Button kind="ghost" disabled={running || !thread.commit || Boolean(diff?.uncommitted)} onPress={() => void openPr()}>
+                  Open pull request
+                </Button>
+              )}
             </View>
           )}
         </Card>

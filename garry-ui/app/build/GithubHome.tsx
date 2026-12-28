@@ -10,7 +10,7 @@ import styles from "./build.module.css";
  * private unless you untick it, then added as origin with the current branch pushed.
  */
 export default function GithubHome({ projectId }: { projectId: string }) {
-  const [home, setHome] = useState<{ remote: string | null; create: { owner: string; name: string } | null } | null>(null);
+  const [home, setHome] = useState<{ remote: string | null; local?: boolean; create: { owner: string; name: string } | null } | null>(null);
   const [owner, setOwner] = useState("");
   const [name, setName] = useState("");
   const [priv, setPriv] = useState(true);
@@ -40,6 +40,13 @@ export default function GithubHome({ projectId }: { projectId: string }) {
         <a href={`https://github.com/${home.remote}`} target="_blank" rel="noreferrer">
           {home.remote}
         </a>
+      </p>
+    );
+  if (home.local)
+    return (
+      <p className={styles.githubHome}>
+        {Icon.github}
+        Only on this computer. Publish it from Build, under Only on this computer, when a version is good enough.
       </p>
     );
   if (!home.create)

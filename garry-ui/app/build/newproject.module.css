@@ -1,0 +1,210 @@
+.wizard,
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.wizard {
+  max-width: 1000px;
+  padding: 28px;
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+}
+.steps li > span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  font-size: 13px;
+}
+.steps li[data-past],
+.steps li[aria-current] {
+  color: var(--color-text-default);
+}
+.steps li[aria-current] {
+  font-weight: 600;
+}
+.steps li[aria-current] > span {
+  border-color: var(--color-text-default);
+  background: var(--color-text-default);
+  color: var(--surface);
+}
+.title {
+  font-size: 22px;
+}
+.sub {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.big {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  height: 100%;
+  padding: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--color-text-default);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.big:hover {
+  border-color: var(--state-work);
+  text-decoration: none;
+}
+.big b {
+  font-size: 18px;
+}
+.big span {
+  color: var(--color-text-muted);
+}
+.kinds {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kinds legend {
+  padding: 0 0 8px;
+  font-weight: 600;
+}
+.choice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.choice:hover {
+  border-color: var(--border-strong);
+}
+.choice:has(input:checked) {
+  border-color: var(--state-work);
+  background: color-mix(in srgb, var(--state-work) 6%, var(--surface));
+}
+.choice input {
+  flex: none;
+  margin: 4px 0 0;
+  accent-color: var(--state-work);
+}
+.choice b {
+  font-weight: 600;
+}
+.choice > span {
+  display: grid;
+}
+.choice > span > span {
+  color: var(--color-text-muted);
+  font-size: 13.5px;
+}
+.structure {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-3);
+}
+.structure h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.structure dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.structure dt {
+  font-family: var(--font-family-mono);
+  font-size: 14px;
+  font-weight: 500;
+}
+.structure dd {
+  margin: 0;
+}
+.structure dd,
+.structure p {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+.structure p {
+  margin: 0;
+}
+.structure ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+.fields {
+  display: grid;
+  gap: 18px;
+}
+.fields > label {
+  display: grid;
+  gap: 6px;
+}
+.fields > label > b {
+  font-weight: 600;
+}
+.fields > label > span {
+  color: var(--color-text-muted);
+  font-size: 13.5px;
+}
+.fields textarea {
+  height: auto;
+  min-height: 96px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.fields .job {
+  min-height: 170px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.problem {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .wizard {
+    padding: 18px;
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

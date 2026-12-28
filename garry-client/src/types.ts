@@ -613,6 +613,8 @@ export interface Project {
   id: string;
   name: string;
   path: string;
+  /** made on this computer and not published to GitHub: work is accepted, not opened as a pull request */
+  local?: boolean;
 }
 
 export type ThreadStatus = "running" | "idle" | "error";
@@ -632,6 +634,8 @@ export interface Thread {
   /** in one line: what the agent is doing now, what it asks, or that it is ready */
   activity?: string | null;
   commit?: string;
+  /** a local project: its commits are on the project's own branch */
+  accepted?: string;
   pr?: { number: number; url: string };
 }
 
@@ -643,9 +647,9 @@ export type ThreadEvent =
   | { type: "turn_end"; ok: boolean; costUsd?: number; model?: string; billed?: "plan" | "api"; limit?: boolean; at: string }
   | { type: "status"; status: ThreadStatus; at: string }
   | { type: "approval"; request: string; approved: boolean; note?: string; at: string }
-  | { type: "auto"; step: "commit" | "pr"; done: boolean; reason: string; at: string }
+  | { type: "auto"; step: "commit" | "pr" | "accept"; done: boolean; reason: string; at: string }
   | { type: "gate"; ok: boolean; output: string; seconds: number; at: string }
-  | { type: "git"; action: "commit" | "pr" | "repo"; detail: string; at: string }
+  | { type: "git"; action: "commit" | "pr" | "repo" | "accept"; detail: string; at: string }
   | { type: "error"; message: string; at: string };
 
 export interface FileChange {

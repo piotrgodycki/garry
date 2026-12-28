@@ -7,7 +7,7 @@ import type { ProjectSettings } from "./settings.js";
 import { agentKeys, gateAccess } from "./agent-keys.js";
 import { ThreadEvents } from "./events.js";
 import { gateFix, redGate, redInARow, runGate, type GateRunner, type RunningGate } from "./gate.js";
-import { addWorktree, commitAll, diff, git, removeWorktree, type Diff } from "./git.js";
+import { addWorktree, commitAll, diff, git, markersLeft, merging, removeWorktree, type Diff } from "./git.js";
 import { Publisher, type OpenPrRequest, type PushPreview } from "./publish.js";
 import { now, ThreadStore, type Project, type Thread, type ThreadEvent } from "./store.js";
 import { asksSomething } from "../status/status.js";
@@ -144,6 +144,7 @@ export class ThreadManager {
       createdAt: now(),
       updatedAt: now(),
       commit: undefined,
+      accepted: undefined,
       pr: undefined,
       sharesWith: root.id,
       role,
@@ -227,8 +228,13 @@ export class ThreadManager {
   }
 
   /** Records a step Garry took, or did not take, by itself, with the reason. */
-  note(threadId: string, step: "commit" | "pr", done: boolean, reason: string): void {
-    this.events.emit(threadId, { type: "auto", step, done, reason, at: now() });
+  note(threadId: string, step: "commit" | "pr" | "accept", done: boolean, reason: string): void {
+    this.record(threadId, { type: "auto", step, done, reason, at: now() });
+  }
+
+  /** Puts a line in a thread's log. */
+  record(threadId: string, e: ThreadEvent): void {
+    this.events.emit(threadId, e);
   }
 
   stop(threadId: string): boolean {
@@ -284,12 +290,16 @@ export class ThreadManager {
   commit(threadId: string, message: string, ignoreChecks = false): Thread {
     const t = this.mustIdle(threadId);
     if (!ignoreChecks && redGate(this.store.events(t.id))) throw new GateError("the checks are red: let the agent fix them, or commit anyway");
-    if (!git(t.worktree, ["status", "--porcelain"]).trim()) throw new Error("nothing to commit");
+    const merge = merging(t.worktree);
+    if (!merge && !git(t.worktree, ["status", "--porcelain"]).trim()) throw new Error("nothing to commit");
+    const left = merge ? markersLeft(t.worktree) : [];
+    if (left.length) throw new BusyError(`conflict markers are still in ${left.join(", ")}: let the agent finish, or edit them in Files`);
     const max = this.store.settings(t.projectId).maxFileTokens;
     t.commit = commitAll(t.worktree, message.trim() || t.title, () => {
       const over = max ? oversizedStaged(t.worktree, max) : [];
       if (over.length) throw new FileSizeError(sizeMessage(over, max));
     });
+    delete t.accepted;
     this.store.save(t);
     this.events.emit(t.id, { type: "git", action: "commit", detail: t.commit, at: now() });
     return t;

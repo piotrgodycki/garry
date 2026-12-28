@@ -14,6 +14,8 @@ import Jobs from "./Jobs";
 import ReviewDue from "./ReviewDue";
 import { AgentKeysNotice } from "./AgentKeys";
 import Repos from "./Repos";
+import LocalProjects from "./Publish";
+import NewProject from "./NewProject";
 
 export default function Build() {
   const [params] = useSearchParams();
@@ -28,15 +30,23 @@ export default function Build() {
         <AgentView embedded />
       </main>
     );
-  return <Work task={params.get("task") ?? ""} />;
+  if (params.get("view") === "new")
+    return (
+      <main className="page">
+        <PageHeader back={{ href: "/build", label: "Build" }} title="New project" lede="It is made on this computer, and stays here until you publish it." />
+        <NewProject />
+      </main>
+    );
+  // keyed, so a link that opens the form works from this very page too
+  return <Work key={params.get("view") ?? ""} task={params.get("task") ?? ""} add={params.get("view") === "add"} />;
 }
 
-function Work({ task }: { task: string }) {
+function Work({ task, add }: { task: string; add: boolean }) {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [teams, setTeams] = useState<{ pairs: Pair[]; chains: Chain[] }>({ pairs: [], chains: [] });
   const [offline, setOffline] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(add);
   // repositories an imported project names that are not cloned here yet
   const [garry, setGarry] = useState<GarryProject | null>(null);
   const [cloning, setCloning] = useState<string | null>(null);
@@ -89,6 +99,9 @@ function Work({ task }: { task: string }) {
         lede="Give an agent a job in one of your repositories. It works on its own branch, so nothing changes until you review it, commit it and open a pull request."
         actions={
           <>
+            <Link className="btn btnPrimary" href="/build?view=new">
+              New project
+            </Link>
             <button className="btn" aria-expanded={adding || none} onClick={() => setAdding(!adding)}>
               {Icon.github}
               Add a repository
@@ -142,10 +155,11 @@ function Work({ task }: { task: string }) {
         <Skeleton rows={2} height={120} />
       ) : none ? (
         <Illustrated art="connectRepo" title="Add your first repository">
-          Agents work in your repositories. Add one above, and then give an agent its first job.
+          Agents work in your repositories. Add one above, or start a new project from scratch, and then give an agent its first job.
         </Illustrated>
       ) : (
         <>
+          <LocalProjects projects={projects} onPublished={() => void load()} />
           <AgentKeysNotice projects={projects} />
           <ReviewDue projects={projects} />
           <div className={styles.layout}>

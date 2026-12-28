@@ -111,9 +111,10 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
   if (home) {
     const p = store.project(home[1]);
     if (!p) return json(res, 404, { error: "no such project" });
-    if (m === "GET") return json(res, 200, { remote: remoteOf(p.path), create: await proposeRepo(p, githubToken()) });
+    if (m === "GET") return json(res, 200, { remote: remoteOf(p.path), local: p.local === true, create: await proposeRepo(p, githubToken()) });
     if (m === "POST") {
       if (!local) return json(res, 403, { error: "repositories are created on GitHub from the computer running Garry" });
+      if (p.local) return json(res, 409, { error: "this project is only on this computer: publish its first version from Build" });
       if (store.settings(p.id).push === "never") return json(res, 403, { error: "this project never pushes (its settings)" });
       const body = (await readBody(req)) as { owner?: unknown; name?: unknown; private?: unknown };
       try {
@@ -173,7 +174,8 @@ export const threadRoutes: RouteGroup = async (req, res, path, { services: { thr
   if (!t) return json(res, 404, { error: "no such thread" });
 
   try {
-    if (m === "GET" && action === "") return json(res, 200, { thread: { ...t, running: threads.isRunning(id) }, events: store.events(id) });
+    if (m === "GET" && action === "")
+      return json(res, 200, { thread: { ...t, running: threads.isRunning(id) }, local: store.project(t.projectId)?.local === true, events: store.events(id) });
     if (m === "GET" && action === "/events") {
       res.writeHead(200, SSE_HEADERS);
       const send = (e: unknown) => res.write(`data: ${JSON.stringify(e)}\n\n`);

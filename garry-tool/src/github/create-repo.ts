@@ -48,7 +48,7 @@ export async function proposeRepo(project: { path: string; name: string }, token
 export async function createRepo(
   project: { path: string; name: string },
   token: string | null | undefined,
-  opts: { owner?: string; name?: string; private?: boolean; description?: string } = {},
+  opts: { owner?: string; name?: string; private?: boolean; description?: string; push?: boolean } = {},
 ): Promise<{ owner: string; name: string; url: string; pushed: string | null }> {
   if (!token) throw new CreateRepoError("connect GitHub first (Settings, GitHub)", 400);
   if (remoteSlug(project.path)) throw new CreateRepoError("this repository is already on GitHub", 409);
@@ -71,6 +71,7 @@ export async function createRepo(
   }
   // no credentials in the remote url: the token goes with each push only
   git(project.path, ["remote", "add", "origin", `https://github.com/${made.owner}/${made.name}.git`]);
+  if (opts.push === false) return { ...made, pushed: null };
   let pushed: string | null = null;
   try {
     const branch = git(project.path, ["symbolic-ref", "--short", "HEAD"]).trim();
